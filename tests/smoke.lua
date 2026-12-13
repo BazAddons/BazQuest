@@ -1,0 +1,410 @@
+-- Loads BazQuest against the stubs, logs in and checks the tracker lays
+-- out the fake quest log the way the game's tracker would.
+local host = BazQuest
+local T = host.Tracker
+
+TestFire("PLAYER_LOGIN")
+TestAdvance(0.1)
+assert(host:IsReady(), "did not initialize")
+
+local function Check(condition, message) if not condition then error(message, 2) end end
+
+-- The game's tracker is moved out of sight, not changed.
+Check(ObjectiveTrackerFrame:GetParent() == BazQuestHiddenParent, "Blizzard tracker not hidden")
+Check(T.Frame:IsShown(), "tracker not shown")
+
+-- Follows Edit Mode: opacity 40, text size 14, placed on the game's tracker.
+Check(T.Main.placement == "editmode", "not following Edit Mode")
+Check(T.Frame.NineSlice:GetAlpha() == 0.4, "opacity not taken from Edit Mode: " .. tostring(T.Frame.NineSlice:GetAlpha()))
+Check(select(2, T.Frame:GetPoint(1)) == ObjectiveTrackerFrame, "not anchored to the game's tracker")
+-- Default position reaches the bottom of the right-hand column.
+Check(T.Frame:GetHeight() == 800 - 100, "height " .. tostring(T.Frame:GetHeight()))
+
+local quest, campaign = T.modules.quest, T.modules.campaign
+Check(quest:IsShown() and campaign:IsShown(), "modules not shown")
+Check(quest.Header.Text:GetText() == "Quests", "quest header text")
+
+local function Block(module, id) return module:GetExistingBlock(id) end
+Check(Block(quest, 101) and Block(quest, 103) and Block(quest, 104), "quest blocks missing")
+Check(not Block(quest, 102), "campaign quest in the quest section")
+Check(Block(campaign, 102), "campaign quest missing")
+
+local boar = Block(quest, 101)
+Check(boar.HeaderText:GetText() == "Boar Hunt", "header text")
+local line = boar:GetExistingLine(1)
+Check(line and line.Text:GetText() == "0/8 Boars slain", "objective text")
+Check(line.Dash:IsShown(), "dash hidden on an open objective")
+-- Header (12) + line spacing (6, BazQuest's default) + line (12)
+Check(boar.height == 30, "block height " .. tostring(boar.height))
+
+-- A finished quest shows "Ready for turn-in" and its quest item button.
+local supplies = Block(quest, 103)
+Check(supplies:GetExistingLine("QuestComplete").Text:GetText() == "Ready for turn-in", "ready line")
+Check(supplies.ItemButton and supplies.ItemButton:GetAttribute("item") == "|Hitem:5000|h[Crate]|h", "item button")
+Check(supplies.ItemButton:GetAttribute("type") == "item", "item button type")
+Check(supplies.rightEdgeOffset < 0, "header not pushed in by the item button")
+
+-- A finished objective on an open quest is shown complete, with no dash.
+local shards = Block(quest, 104)
+local done = shards:GetExistingLine(2)
+Check(done and done.state == T.LineState.Completed and not done.Dash:IsShown(), "finished objective")
+
+-- Order follows the watch list.
+Check(quest.firstBlock == boar and boar.nextBlock == supplies and supplies.nextBlock == shards, "block order")
+
+-- Completing an objective: line ticks, then the quest becomes ready.
+TestQuests[101].objectives[1] = { "8/8 Boars slain", "monster", true }
+TestFire("QUEST_LOG_UPDATE")
+TestAdvance(0.1)
+Check(boar:GetExistingLine(1).state == T.LineState.Completing, "objective did not animate")
+
+-- Collapsing a section keeps its header only.
+quest.Header.MinimizeButton.scripts.OnClick(quest.Header.MinimizeButton)
+TestAdvance(0.1)
+Check(quest:IsCollapsed() and not quest.ContentsFrame:IsShown(), "section did not collapse")
+Check(BazQuestDB.moduleCollapsed.quest == true, "collapse not saved")
+quest.Header.MinimizeButton.scripts.OnClick(quest.Header.MinimizeButton)
+TestAdvance(0.1)
+Check(not quest:IsCollapsed(), "section did not expand")
+
+-- Collapsing the whole tracker hides every section.
+T.Frame.Header.MinimizeButton.scripts.OnClick(T.Frame.Header.MinimizeButton)
+TestAdvance(0.1)
+Check(not quest:IsShown() and T.Frame:IsShown(), "tracker did not collapse")
+T.Frame.Header.MinimizeButton.scripts.OnClick(T.Frame.Header.MinimizeButton)
+TestAdvance(0.1)
+Check(quest:IsShown(), "tracker did not expand")
+
+-- Quest pop-up for an auto-complete quest appears above the quests.
+TestFire("QUEST_AUTOCOMPLETE", 104)
+TestAdvance(0.1)
+local popUp = quest:GetExistingBlock("104COMPLETE", "BazQuestAutoQuestPopUpBlock")
+Check(popUp and popUp:IsShown(), "pop-up missing")
+Check(quest.firstBlock == popUp, "pop-up not first")
+popUp.mouseOver = true
+popUp.scripts.OnMouseUp(popUp, "LeftButton", true)
+TestAdvance(0.1)
+Check(TestShownComplete == 104 and #TestPopUps == 0, "pop-up click")
+
+-- Header clicks open the quest; right-click builds the menu.
+boar = Block(quest, 101)
+boar.HeaderButton.scripts.OnClick(boar.HeaderButton, "LeftButton")
+Check(TestOpenedQuest == 101, "header click")
+boar.HeaderButton.scripts.OnClick(boar.HeaderButton, "RightButton")
+Check(TestMenuGenerator, "no context menu")
+
+-- Untracking removes the block.
+C_QuestLog.RemoveQuestWatch(104)
+TestFire("QUEST_WATCH_LIST_CHANGED", 104, false)
+TestAdvance(0.1)
+Check(not Block(quest, 104), "untracked quest still shown")
+
+-- Placing it ourselves, with our own look.
+host:Set("followEditMode", false)
+host:Set("opacity", 75)
+host:Set("textSize", 16)
+TestAdvance(0.1)
+Check(T.Main.placement == "own", "own placement")
+Check(T.Frame.NineSlice:GetAlpha() == 0.75, "own opacity")
+
+-- Hiding a section.
+host:Set("module_campaign", false)
+TestAdvance(0.1)
+Check(not campaign:IsShown(), "campaign section still shown")
+host:Set("module_campaign", true)
+TestAdvance(0.1)
+Check(campaign:IsShown(), "campaign section not back")
+
+-- Edit Mode brings the game's tracker back while it is open.
+EventRegistry:TriggerEvent("EditMode.Enter")
+Check(ObjectiveTrackerFrame:GetParent() == UIParentRightManagedFrameContainer and not T.Frame:IsShown(), "edit mode enter")
+EventRegistry:TriggerEvent("EditMode.Exit")
+Check(ObjectiveTrackerFrame:GetParent() == BazQuestHiddenParent and T.Frame:IsShown(), "edit mode exit")
+
+-- Switching back to the game's tracker.
+host:Command("blizzard")
+Check(ObjectiveTrackerFrame:GetParent() == UIParentRightManagedFrameContainer and not T.Frame:IsShown(), "switch to Blizzard")
+host:Command("blizzard")
+Check(T.Frame:IsShown(), "switch back")
+
+host:ResetSettings()
+TestAdvance(0.1)
+Check(T.Main.placement == "editmode", "reset did not follow Edit Mode again")
+
+-- Unlocking while following Edit Mode keeps the tracker where it is.
+Check(T.Main.placement == "editmode", "should follow Edit Mode before unlocking")
+host:Command("unlock")
+TestAdvance(0.1)
+Check(T.Main.placement == "own" and not host:Get("followEditMode"), "unlock did not stop following Edit Mode")
+Check(BazQuestDB.position and BazQuestDB.position.y == 800, "unlock did not keep the position")
+Check(T.Frame.MoveOverlay:IsShown(), "drag outline not shown")
+T.Frame.Header.scripts.OnMouseUp(T.Frame.Header, "RightButton")
+Check(host:Get("locked") and not T.Frame.MoveOverlay:IsShown(), "right-click did not lock")
+
+-- Locked: a plain drag does nothing, a Shift-drag moves it.
+host:ResetSettings()
+TestAdvance(0.1)
+local header = T.Frame.Header
+header.scripts.OnDragStart(header)
+Check(not T.Frame.dragging and T.Main.placement == "editmode", "plain drag moved a locked tracker")
+TestShift = true
+header.scripts.OnDragStart(header)
+Check(T.Frame.dragging and not host:Get("followEditMode"), "Shift-drag did not start moving")
+header.scripts.OnDragStop(header)
+TestShift = nil
+Check(host:Get("locked") and BazQuestDB.position, "Shift-drag should keep it locked and save the place")
+
+-- Nearest first, with no flip-flopping between near-equal distances.
+TestWatches = { 101, 103, 104 }
+TestSuperTracked = 0
+host:Set("followEditMode", true)
+local function Order()
+    local ids, block = {}, quest.firstBlock
+    while block do ids[#ids + 1] = block.id; block = block.nextBlock end
+    return table.concat(ids, ",")
+end
+TestDistances = { [101] = 300, [103] = 50, [104] = 120 }
+TestAdvance(2.5)
+Check(Order() == "103,104,101", "not nearest first: " .. Order())
+TestDistances[104] = 45 -- closer, but not clearly (needs 10 yards)
+TestAdvance(2.5)
+Check(Order() == "103,104,101", "swapped on a near tie: " .. Order())
+TestDistances[104] = 20
+TestAdvance(2.5)
+Check(Order() == "104,103,101", "clearly closer quest did not move up: " .. Order())
+TestDistances[103] = nil -- on another continent: after the rest
+TestAdvance(2.5)
+Check(Order() == "104,101,103", "far-away quest not last: " .. Order())
+TestSuperTracked = 101
+TestFire("SUPER_TRACKING_CHANGED")
+TestAdvance(0.1)
+Check(Order() == "101,104,103", "focused quest not first: " .. Order())
+host:Set("questSort", "game")
+TestAdvance(0.1)
+Check(Order() == "101,103,104", "game order not restored: " .. Order())
+
+-- Fonts: the game's by default, LibSharedMedia when chosen.
+Check(T.fontFile == nil, "default font should be the game's")
+local registered = { Expressway = "Fonts\\Expressway.ttf" }
+LibStub = function(name) if name == "LibSharedMedia-3.0" then return {
+    List = function() return { "Expressway" } end,
+    Fetch = function(_, _, font) return registered[font] end,
+} end end
+Check(T.Fonts.Choices()["lsm:Expressway"] == "Expressway", "shared media font not listed")
+Check(T.Fonts.Sorted()[1] == "game", "game font not first")
+host:Set("trackerFont", "lsm:Expressway")
+host:Set("trackerFontOutline", "OUTLINE")
+Check(T.fontFile == "Fonts\\Expressway.ttf" and T.fontFlags == "OUTLINE", "font not applied")
+Check(select(1, T.LineFont:GetFont()) == "Fonts\\Expressway.ttf", "line font not changed")
+host:Set("trackerFont", "game")
+host:Set("trackerFontOutline", "")
+Check(T.fontFile == nil, "game font not restored")
+
+-- Other sorts.
+local function Sorted(mode)
+    host:Set("questSort", mode)
+    TestAdvance(0.1)
+    return Order()
+end
+TestSuperTracked = 0
+Check(Sorted("level") == "103,104,101", "level sort: " .. Order())
+Check(Sorted("name") == "101,103,104", "name sort: " .. Order())
+Check(Sorted("progress") == "103,101,104", "progress sort: " .. Order())
+host:Set("questSort", "game")
+
+-- Only this zone: Westfall's quest is left out, and counted.
+host:Set("questFilter", "trackedZone")
+TestAdvance(0.1)
+Check(Order() == "101,104,elsewhere", "zone filter: " .. Order())
+local elsewhere = quest:GetExistingBlock("elsewhere", "BazQuestElsewhereLine")
+Check(elsewhere.HeaderText:GetText() == "+1 quest in other zones", "elsewhere text")
+Check(TestWatches[2] == 103, "filter must not untrack")
+elsewhere.scripts = elsewhere.scripts or {}
+elsewhere.HeaderButton.scripts.OnClick(elsewhere.HeaderButton, "LeftButton")
+TestAdvance(0.1)
+Check(Order() == "101,103,104,elsewhere", "show elsewhere: " .. Order())
+elsewhere = quest:GetExistingBlock("elsewhere", "BazQuestElsewhereLine")
+elsewhere.HeaderButton.scripts.OnClick(elsewhere.HeaderButton, "LeftButton")
+TestAdvance(0.1)
+-- The focused quest always shows.
+TestSuperTracked = 103
+TestFire("SUPER_TRACKING_CHANGED")
+TestAdvance(0.1)
+Check(Order() == "101,103,104", "focused quest hidden: " .. Order())
+TestSuperTracked = 0
+TestFire("SUPER_TRACKING_CHANGED")
+-- Every quest here, tracked or not.
+host:Set("questFilter", "allZone")
+TestAdvance(0.1)
+Check(Order() == "101,104,105,elsewhere", "all quests here: " .. Order())
+-- Traveling to Westfall.
+TestPlayerMap = 3
+TestFire("ZONE_CHANGED_NEW_AREA")
+TestAdvance(0.1)
+Check(Order() == "103,elsewhere", "after traveling: " .. Order())
+TestPlayerMap = 2
+host:Set("questFilter", "tracked")
+
+-- Zone headers, your zone first.
+TestPlayerMap = 3
+host:Set("groupByZone", true)
+TestAdvance(0.1)
+Check(Order() == "zone:Westfall,103,zone:Elwynn Forest,101,104", "groups: " .. Order())
+local heading = quest:GetExistingBlock("zone:Elwynn Forest", "BazQuestZoneHeader")
+heading.ToggleButton.scripts.OnClick(heading.ToggleButton)
+TestAdvance(0.1)
+Check(Order() == "zone:Westfall,103,zone:Elwynn Forest", "fold a zone: " .. Order())
+Check(quest:GetExistingBlock("zone:Elwynn Forest", "BazQuestZoneHeader").HeaderText:GetText():find("%(2%)"), "folded count")
+quest:GetExistingBlock("zone:Elwynn Forest", "BazQuestZoneHeader").ToggleButton.scripts.OnClick(heading.ToggleButton)
+TestAdvance(0.1)
+host:Set("collapseOtherZones", true)
+TestAdvance(0.1)
+Check(Order() == "zone:Westfall,103,zone:Elwynn Forest", "other zones not folded: " .. Order())
+-- One zone only: no headings.
+TestWatches = { 101, 104 }
+TestFire("QUEST_WATCH_LIST_CHANGED")
+TestAdvance(0.1)
+Check(Order() == "101,104", "heading with one zone: " .. Order())
+host:Set("groupByZone", false)
+host:Set("collapseOtherZones", false)
+
+-- Quest chains from QuestieDB.
+TestWatches = { 101, 103, 104 }
+TestPlayerMap = 2
+TestFire("QUEST_WATCH_LIST_CHANGED")
+TestAdvance(0.1)
+Check(TestQuestieAsked[2] == "BazQuest", "QuestieDB not asked by name")
+local shardsBlock = quest:GetExistingBlock(104)
+Check(shardsBlock.HeaderText:GetText():find("%(2/4%)"), "chain tag missing: " .. tostring(shardsBlock.HeaderText:GetText()))
+Check(not quest:GetExistingBlock(101).HeaderText:GetText():find("/"), "chain tag on a lone quest")
+
+-- Hover details.
+shardsBlock.HeaderButton.scripts.OnEnter(shardsBlock.HeaderButton)
+local tip = table.concat(TestTooltip, "\n")
+Check(tip:find("Boars have overrun"), "no description")
+Check(tip:find("part 2 of 4") and tip:find("Next: Shards III") and tip:find("From Marshal Dughan %(Elwynn Forest%)"), "no chain lines: " .. tip)
+Check(tip:find("Turn in to Marshal Dughan"), "no turn-in line")
+Check(tip:find("1,250") or tip:find("1250"), "no experience")
+Check(tip:find("Shard Ring"), "no reward item")
+host:Set("chainInTitle", false)
+TestAdvance(0.1)
+Check(not quest:GetExistingBlock(104).HeaderText:GetText():find("2/4"), "chain tag not removed")
+
+-- Distance and direction.
+TestDistances = { [101] = 100, [104] = 1500 }
+TestAdvance(0.3)
+local boarBlock = quest:GetExistingBlock(101)
+Check(boarBlock.DistanceText:GetText() == "100 yd", "distance: " .. tostring(boarBlock.DistanceText:GetText()))
+Check(quest:GetExistingBlock(104).DistanceText:GetText() == "1.5k yd", "long distance")
+Check(boarBlock.DistanceArrow:IsShown(), "no arrow for a quest on this map")
+Check(not quest:GetExistingBlock(104).DistanceArrow:IsShown(), "arrow for a quest off this map")
+Check(boarBlock.rightEdgeOffset == 0, "objective lines should keep their width")
+host:Set("questDistance", false)
+TestAdvance(0.1)
+Check(not quest:GetExistingBlock(101).DistanceText:IsShown(), "distance not hidden")
+
+-- Tracking the zone's quests, and untracking them on leaving.
+TestWatches = { 103 } -- Westfall's, tracked by hand
+TestPlayerMap = 2
+host:Set("autoTrackZone", true)
+TestAdvance(1.1)
+local sortedWatches = {}
+for i, id in ipairs(TestWatches) do sortedWatches[i] = id end
+table.sort(sortedWatches)
+local watched = table.concat(sortedWatches, ",")
+Check(watched == "101,102,103,104,105", "auto-track: " .. watched)
+TestPlayerMap = 3
+TestFire("ZONE_CHANGED_NEW_AREA")
+TestAdvance(1.1)
+Check(table.concat(TestWatches, ",") == "103", "untrack on leave: " .. table.concat(TestWatches, ","))
+TestPlayerMap = 2
+TestFire("ZONE_CHANGED_NEW_AREA")
+TestAdvance(1.1)
+host:Set("autoTrackZone", false)
+Check(table.concat(TestWatches, ",") == "103", "turning off did not undo: " .. table.concat(TestWatches, ","))
+
+-- Tracker scale grows from the middle: the right edge moves out by half
+-- the extra width (260 wide: 130 * 1.5 - 130 = 65).
+local trackerFrame = BazQuestTrackerFrame
+host:Set("followEditMode", false)
+host:Set("position", { x = 1000, y = 700 })
+host:Set("trackerScale", 150)
+Check(math.abs(trackerFrame:GetScale() - 1.5) < 0.001, "scale not applied")
+local _, _, _, px, py = trackerFrame:GetPoint(1)
+Check(math.abs(px - 1065 / 1.5) < 0.01 and math.abs(py - 700 / 1.5) < 0.01, "scaled position: " .. tostring(px) .. "," .. tostring(py))
+host:Set("trackerScale", 100)
+Check(math.abs(trackerFrame:GetScale() - 1) < 0.001, "scale not reset")
+Check(math.abs(BazQuestDB.position.x - 1000) < 0.01, "scaling back did not return: " .. BazQuestDB.position.x)
+
+-- Centered under the minimap: x follows the minimap, drags move only up and down.
+Minimap.GetCenter = function() return 900, 600 end
+Minimap.GetEffectiveScale = function() return 1 end
+host:Set("position", { x = 1000, y = 700 })
+host:Set("alignMinimap", true)
+local _, _, _, ax, ay = trackerFrame:GetPoint(1)
+Check(math.abs(ax - (900 + 130)) < 0.01 and math.abs(ay - 700) < 0.01, "aligned position: " .. tostring(ax) .. "," .. tostring(ay))
+TestAdvance(0.3)
+Minimap.GetCenter = function() return 500, 600 end
+TestAdvance(0.3)
+_, _, _, ax = trackerFrame:GetPoint(1)
+Check(math.abs(ax - 630) < 0.01, "does not follow the minimap: " .. tostring(ax))
+host:Set("alignMinimap", false)
+-- (The stub's GetRight is fixed, so check that the current place was saved.)
+Check(math.abs(BazQuestDB.position.x - trackerFrame:GetRight()) < 0.01, "current place not saved when centering was turned off")
+
+-- Spacing settings reach the modules.
+host:Set("lineSpacing", 9)
+host:Set("questSpacing", 20)
+Check(quest.lineSpacing == 9 and quest.fromBlockOffsetY == -20, "spacing not applied")
+host:Set("lineSpacing", 6)
+host:Set("questSpacing", 14)
+
+-- Reward marks through BazLib: an upgrade arrow and the worth-the-most coin.
+do
+    local Rewards = host.Tracker.QuestGiver.Rewards
+    local links = { TestLink(12345, "Lionheart Helm"), TestLink(2589, "Linen Cloth") }
+    GetQuestItemLink = function(kind, id) return kind == "choice" and links[id] or nil end
+    GetQuestItemInfo = function(kind, id) return "Item", 1, 1, 1, true, 1 end
+    local worn = {}
+    GetInventoryItemLink = function(_, slot) return worn[slot] end
+    local frame = CreateFrame("Frame")
+    frame.RewardButtons = {}
+    for i = 1, 2 do
+        local b = CreateFrame("Button", nil, frame)
+        b.type, b.objectType = "choice", "item"
+        b.GetID = function() return i end
+        frame.RewardButtons[i] = b
+    end
+    local function Shown(i, key) local m = frame.RewardButtons[i][key] return m and m:IsShown() or false end
+    Rewards:Scan(frame, false)
+    Check(Shown(1, "bazUpgradeMark") and not Shown(2, "bazUpgradeMark"), "helm should be an upgrade over an empty head")
+    Check(Shown(2, "bazWorthMark") and not Shown(1, "bazWorthMark"), "linen sells for the most")
+    worn[1] = TestLink(12345, "Lionheart Helm")
+    Rewards:Scan(frame, false)
+    Check(not Shown(1, "bazUpgradeMark"), "same item level is not an upgrade")
+    worn[1] = nil
+    host:Set("rewardUpgrade", false)
+    Rewards:Scan(frame, false)
+    Check(not Shown(1, "bazUpgradeMark"), "upgrade setting off")
+    host:Set("rewardWorth", false)
+    Rewards:Scan(frame, false)
+    Check(not Shown(2, "bazWorthMark"), "worth setting off")
+    host:Set("rewardUpgrade", true)
+    host:Set("rewardWorth", true)
+end
+
+-- BazLib's launcher draws the minimap button.
+host.launcher:SetMode("minimap")
+local mmb = _G.BazQuestMinimapButton
+Check(mmb and mmb:IsShown(), "minimap button missing")
+host.launcher:SetMode("off")
+Check(not mmb:IsShown(), "minimap button not hidden")
+host.launcher:SetMode("minimap")
+local opened
+local realShow = host.ShowOptions
+host.ShowOptions = function() opened = true end
+mmb.scripts.OnClick(mmb, "LeftButton")
+host.ShowOptions = realShow
+Check(opened, "left-click should open settings")
+
+print("smoke test passed")
