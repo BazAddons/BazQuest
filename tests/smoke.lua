@@ -190,8 +190,8 @@ LibStub = function(name) if name == "LibSharedMedia-3.0" then return {
     List = function() return { "Expressway" } end,
     Fetch = function(_, _, font) return registered[font] end,
 } end end
-Check(T.Fonts.Choices()["lsm:Expressway"] == "Expressway", "shared media font not listed")
-Check(T.Fonts.Sorted()[1] == "game", "game font not first")
+Check(host:FontChoices(T.Fonts.PICKER)["lsm:Expressway"] == "Expressway", "shared media font not listed")
+Check(host:FontOrder(T.Fonts.PICKER)[1] == "game", "game font not first")
 host:Set("trackerFont", "lsm:Expressway")
 host:Set("trackerFontOutline", "OUTLINE")
 Check(T.fontFile == "Fonts\\Expressway.ttf" and T.fontFlags == "OUTLINE", "font not applied")

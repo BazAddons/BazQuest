@@ -8,6 +8,7 @@
 -- only Blizzard templates used are generic ones (the quest POI button, the
 -- secure action button, the cooldown swirl).
 ---------------------------------------------------------------------------
+local _, private = ...
 local host = BazQuest
 
 local T = {}
@@ -248,10 +249,7 @@ end
 -- Small helpers shared by modules
 ---------------------------------------------------------------------------
 
-function T.Readable(value)
-    if issecretvalue and issecretvalue(value) then return nil end
-    return value
-end
+T.Readable = private.BazHost.Readable
 
 function T.PlaySound(kit)
     if kit and PlaySound then PlaySound(kit) end
@@ -262,16 +260,4 @@ function T.Sound(name)
 end
 
 -- Runs fn once combat ends (or now, out of combat).
-local afterCombat = {}
-local combatFrame = CreateFrame("Frame")
-combatFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
-combatFrame:SetScript("OnEvent", function()
-    local queue = afterCombat
-    afterCombat = {}
-    for _, fn in ipairs(queue) do fn() end
-end)
-function T.AfterCombat(key, fn)
-    if not InCombatLockdown() then fn(); return end
-    for _, entry in ipairs(afterCombat) do if entry == fn then return end end
-    afterCombat[#afterCombat + 1] = fn
-end
+function T.AfterCombat(_, fn) private.BazHost.AfterCombat(fn) end

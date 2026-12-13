@@ -15,6 +15,7 @@
 Libs/BazSettings.lua
 Libs/BazLauncher.lua
 Libs/BazShared.lua
+Libs/BazHost.lua
 Core.lua
 Tracker/Shared.lua
 Tracker/Block.lua

@@ -6,30 +6,7 @@
 ---------------------------------------------------------------------------
 local host = BazQuest
 
-local spec = { sections = {}, entries = {} }
-host.settingsSpec = spec
-
-local function Section(key, label, order) spec.sections[key] = { label = label, order = order } end
-
-local order = 0
-local function Add(section, key, label, kind, default, extra)
-    order = order + 1
-    local entry = extra or {}
-    entry.key, entry.label, entry.type, entry.section, entry.order = key, label, kind, section, order
-    if default ~= nil then
-        host.defaults[key] = default
-        entry.get = entry.get or function() return host:Get(key) end
-        entry.set = entry.set or function(_, value) host:Set(key, value) end
-    end
-    spec.entries[#spec.entries + 1] = entry
-    return entry
-end
-
-local function Button(section, key, label, func, extra)
-    local entry = extra or {}
-    entry.func = func
-    return Add(section, key, label, "execute", nil, entry)
-end
+local Section, Add, Button = host:NewSettingsSpec()
 
 local function FollowingEditMode() return host:Get("followEditMode") end
 local function Off() return not host:Get("enabled") end
@@ -99,14 +76,14 @@ Add("look", "questSpacing", "Quest spacing", "slider", 14, {
     disabled = Off,
 })
 Add("look", "trackerFont", "Font", "select", "game", {
-    values = function() return host.Tracker.Fonts.Choices() end,
-    sorting = function() return host.Tracker.Fonts.Sorted() end,
+    values = function() return host:FontChoices(host.Tracker.Fonts.PICKER) end,
+    sorting = function() return host:FontOrder(host.Tracker.Fonts.PICKER) end,
     desc = "The game's tracker font, DorisPP, or any font added through LibSharedMedia by SharedMedia packs and other addons.",
     disabled = Off,
 })
 Add("look", "trackerFontOutline", "Outline", "select", "", {
     values = function() return host.Tracker.Fonts.OUTLINES end,
-    sorting = { "", "OUTLINE", "THICKOUTLINE" },
+    sorting = host.Tracker.Fonts.OUTLINE_ORDER,
     disabled = Off,
 })
 Add("look", "opacity", "Background opacity", "slider", 0, {
@@ -222,4 +199,3 @@ Button("reset", "resetAll", "Reset all BazQuest settings", function() host:Reset
 })
 
 host.defaults.fontFace = host.defaults.fontFace or "baz"
-host:RegisterSettingsSpec(host.name, spec)
