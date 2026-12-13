@@ -407,4 +407,72 @@ mmb.scripts.OnClick(mmb, "LeftButton")
 host.ShowOptions = realShow
 Check(opened, "left-click should open settings")
 
+-- Accept and hand in: off by default; Shift skips; reward choices wait.
+local calls = {}
+local function Record(name) return function(...) calls[#calls + 1] = { name, ... } end end
+local shift = false
+IsShiftKeyDown = function() return shift end
+C_GossipInfo = {
+    GetActiveQuests = function() return { { questID = 11, isComplete = false }, { questID = 12, isComplete = true } } end,
+    GetAvailableQuests = function() return { { questID = 21, isTrivial = true }, { questID = 22, isTrivial = false } } end,
+    SelectActiveQuest = Record("active"), SelectAvailableQuest = Record("available"),
+}
+local choices, cost, pvp = 0, 0, false
+GetNumQuestChoices = function() return choices end
+GetQuestMoneyToGet = function() return cost end
+QuestFlagsPVP = function() return pvp end
+IsQuestCompletable = function() return true end
+AcceptQuest, CompleteQuest, GetQuestReward = Record("accept"), Record("complete"), Record("reward")
+TestFire("GOSSIP_SHOW"); TestFire("QUEST_DETAIL"); TestFire("QUEST_COMPLETE")
+Check(#calls == 0, "auto quest acts while switched off")
+host:Set("autoAccept", true); host:Set("autoTurnIn", true)
+TestFire("GOSSIP_SHOW")
+Check(calls[1][1] == "active" and calls[1][2] == 12, "finished quest not picked first")
+host:Set("autoTurnIn", false); calls = {}
+TestFire("GOSSIP_SHOW")
+Check(calls[1][1] == "available" and calls[1][2] == 22, "gray quest picked, or next quest not offered")
+host:Set("autoTurnIn", true); calls = {}
+TestFire("QUEST_DETAIL"); TestFire("QUEST_PROGRESS"); TestFire("QUEST_COMPLETE")
+Check(calls[1][1] == "accept" and calls[2][1] == "complete" and calls[3][1] == "reward" and calls[3][2] == 0, "quest pages not handled")
+calls = {}; choices = 2; TestFire("QUEST_COMPLETE"); choices = 1; cost = 500; TestFire("QUEST_COMPLETE"); cost = 0
+pvp = true; TestFire("QUEST_DETAIL"); pvp = false
+shift = true; TestFire("GOSSIP_SHOW"); TestFire("QUEST_DETAIL"); shift = false
+Check(#calls == 0, "reward choice, cost, PvP or Shift did not wait")
+host:Set("autoAccept", false); host:Set("autoTurnIn", false)
+
+-- Quest log: gray and finished quests hidden, the followed quest kept,
+-- an emptied zone heading hidden and a folded one left alone.
+local function Pool(list)
+    return { EnumerateActive = function() local i = 0 return function() i = i + 1 return list[i] end end }
+end
+local function Row(fields) local f = CreateFrame("Frame"); for k, v in pairs(fields) do f[k] = v end; f:Show(); return f end
+local zoneA, zoneB = { questLogIndex = 1 }, { questLogIndex = 5 }
+local gray = Row({ questID = 101, info = { header = zoneA } })
+local done = Row({ questID = 102, info = { header = zoneA } })
+local followed = Row({ questID = 103, info = { header = zoneB } })
+local normal = Row({ questID = 104, info = { header = zoneB } })
+local headerA, headerB, folded = Row({ questLogIndex = 1 }), Row({ questLogIndex = 5 }), Row({ questLogIndex = 9 })
+local objective = Row({ questID = 102 })
+local pin = Row({ parent = gray })
+local laidOut = false
+local contents = CreateFrame("Frame")
+contents.GetChildren = function() return pin end
+contents.Layout = function() laidOut = true end
+QuestScrollFrame = { Contents = contents, titleFramePool = Pool({ gray, done, followed, normal }),
+    objectiveFramePool = Pool({ objective }), headerFramePool = Pool({ headerA, headerB, folded }) }
+Enum.RelativeContentDifficulty = Enum.RelativeContentDifficulty or { Trivial = 0 }
+C_PlayerInfo = { GetContentDifficultyQuestForPlayer = function(id) return id == 101 and 0 or 2 end }
+C_QuestLog.IsComplete = function(id) return id == 102 or id == 103 end
+C_SuperTrack = C_SuperTrack or {}
+C_SuperTrack.GetSuperTrackedQuestID = function() return 103 end
+local Log = T.QuestLog
+Log:Tidy()
+Check(gray:IsShown() and done:IsShown() and not laidOut, "quest log tidied while switched off")
+host:Set("logHideGray", true); host:Set("logHideDone", true)
+Log:Tidy()
+Check(not gray:IsShown() and not done:IsShown() and followed:IsShown() and normal:IsShown(), "wrong quests hidden")
+Check(not objective:IsShown() and not pin:IsShown(), "hidden quest's objective or map pin left behind")
+Check(not headerA:IsShown() and headerB:IsShown() and folded:IsShown() and laidOut, "zone headings not tidied")
+host:Set("logHideGray", false); host:Set("logHideDone", false)
+
 print("smoke test passed")

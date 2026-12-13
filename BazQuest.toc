@@ -30,6 +30,8 @@ Modules/QuestView.lua
 Modules/QuestExtras.lua
 Modules/AutoTrack.lua
 Modules/QuestGiver.lua
+Modules/AutoQuest.lua
+Modules/QuestLog.lua
 Tracker/Main.lua
 Tracker/Fonts.lua
 Settings.lua

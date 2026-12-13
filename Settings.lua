@@ -168,7 +168,26 @@ Add("questGiver", "rewardUpgrade", "Mark upgrades", "toggle", true, {
     disabled = Off,
 })
 Add("questGiver", "rewardWorth", "Mark the reward worth the most", "toggle", true, {
-    desc = "The choice that sells to a vendor for the most gets a gold coin. If BazLoot is installed too, the coin is shared: it shows while either addon has it turned on.",
+    desc = "The choice that sells to a vendor for the most gets a gold coin.",
+    disabled = Off,
+})
+
+Add("questGiver", "autoAccept", "Accept quests", "toggle", false, {
+    desc = "Accepts a quest as soon as a quest giver offers it. Gray quests, too low to be worth the time, and PvP quests still wait for you. Hold Shift while you talk to skip it.",
+    disabled = Off,
+})
+Add("questGiver", "autoTurnIn", "Hand in quests", "toggle", false, {
+    desc = "Hands in a finished quest as soon as you talk to its quest giver. A quest that lets you choose a reward, or that costs money to hand in, still waits for you. Hold Shift while you talk to skip it.",
+    disabled = Off,
+})
+
+Section("questLog", "Quest log", 9)
+Add("questLog", "logHideGray", "Hide gray quests", "toggle", false, {
+    desc = "Leaves quests that are too low to be worth the time out of the quest log on the map. Nothing is abandoned: turn this off and they are back.",
+    disabled = Off,
+})
+Add("questLog", "logHideDone", "Hide finished quests", "toggle", false, {
+    desc = "Leaves quests that are ready to hand in out of the quest log on the map, so it shows only what is left to do. They still show in the tracker.",
     disabled = Off,
 })
 
