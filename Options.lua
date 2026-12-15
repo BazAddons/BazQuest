@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
 -- BazQuest: settings pages
 ---------------------------------------------------------------------------
@@ -7,7 +7,7 @@ local host = BazQuest
 local PAGES = {
     { key = "General", sections = { general = true, position = true, look = true, minimap = true, reset = true },
       intro = "BazQuest's own objective tracker. It looks and works like the game's, and follows Edit Mode until you choose to place it yourself." },
-    { key = "Quests", sections = { questOrder = true, questZones = true, questDetails = true, questGiver = true },
+    { key = "Quests", sections = { questOrder = true, questZones = true, questDetails = true, questGiver = true, questLog = true },
       intro = "How quests are arranged in the Quests and Campaign sections." },
     { key = "Sections", sections = { modules = true },
       intro = "Choose which sections the tracker shows. Each can also be collapsed with the button on its header." },

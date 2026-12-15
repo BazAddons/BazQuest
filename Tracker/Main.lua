@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
 -- BazQuest: start-up, and standing in for the game's tracker
 --

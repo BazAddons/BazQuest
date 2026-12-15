@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
 -- BazQuest: more about each quest
 --
@@ -109,12 +109,16 @@ end
 -- Title tag
 ---------------------------------------------------------------------------
 
+-- The "(2/5)" a quest chain adds after the title, or nil.
+function Extras:ChainTag(questID)
+    if not host:Get("chainInTitle") then return nil end
+    local chain = self:Chain(questID)
+    return chain and ("|cff999999(%d/%d)|r"):format(chain.part, chain.total) or nil
+end
+
 function Extras:Title(questID, title)
-    if host:Get("chainInTitle") then
-        local chain = self:Chain(questID)
-        if chain then title = ("%s |cff999999(%d/%d)|r"):format(title, chain.part, chain.total) end
-    end
-    return title
+    local tag = self:ChainTag(questID)
+    return tag and (title .. " " .. tag) or title
 end
 
 ---------------------------------------------------------------------------

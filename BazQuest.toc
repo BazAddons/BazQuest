@@ -3,15 +3,15 @@
 ## Notes: An objective tracker of our own: the game's look and features, ready to grow.
 ## Author: Baz4k
 ## Version: 001
-## X-License: GPL-2.0-or-later
+## X-License: MIT
 ## X-Copyright: Copyright (C) 2026 Baz Studios LLC
 ## X-Website: https://github.com/BazAddons/BazQuest
 ## X-Curse-Project-ID: 1876024
 ## Category: Quests
-## SavedVariables: BazQuestDB
+## SavedVariables: BazQuestDB, BazErrorsDB
 ## SavedVariablesPerCharacter: BazQuestCharDB
 ## OptionalDeps: LibSharedMedia-3.0, QuestieDB
-## IconTexture: Interface\Icons\INV_Misc_Book_08
+## IconTexture: Interface\Icons\INV_Scroll_03
 
 Libs/BazSettings.lua
 Libs/BazLauncher.lua

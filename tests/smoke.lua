@@ -475,4 +475,7 @@ Check(not objective:IsShown() and not pin:IsShown(), "hidden quest's objective o
 Check(not headerA:IsShown() and headerB:IsShown() and folded:IsShown() and laidOut, "zone headings not tidied")
 host:Set("logHideGray", false); host:Set("logHideDone", false)
 
+-- The manual names only settings that exist.
+Check(#host:UserGuideProblems(host.name) == 0, "every setting the manual names exists")
+
 print("smoke test passed")

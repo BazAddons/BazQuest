@@ -1,4 +1,4 @@
--- SPDX-License-Identifier: GPL-2.0-or-later
+-- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
 -- BazQuest: quests and campaign quests
 --
@@ -500,7 +500,7 @@ function Quest:UpdateSingle(quest)
     local title = quest.title
     local tag = self:GetQuestTagText(questID)
     if tag then title = title .. " " .. tag end
-    if T.QuestExtras then title = T.QuestExtras:Title(questID, title) end
+    local chainTag = T.QuestExtras and T.QuestExtras:ChainTag(questID)
     title = SetQuestTitleLevelAndDifficultyColor(questID, title)
 
     if QuestUtil.CanCreateQuestGroup(questID) then
@@ -511,6 +511,16 @@ function Quest:UpdateSingle(quest)
     end
     local giveBack = T.QuestExtras and T.QuestExtras:ReserveDistance(block, questID)
     block:SetHeader(title)
+    if chainTag then
+        -- The game may break a line after the "/", leaving "(1/" on one
+        -- line and "3)" on the next. If the tag makes the title wrap
+        -- again, it goes onto that new line whole.
+        local lines = block.HeaderText:GetNumLines() or 1
+        block:SetHeader(title .. " " .. chainTag)
+        if (block.HeaderText:GetNumLines() or 1) > lines then
+            block:SetHeader(title .. "\n" .. chainTag)
+        end
+    end
     if giveBack then block:AdjustRightEdgeOffset(giveBack) end
 
     if quest.requiredMoney > 0 then self:WatchMoney(true) end
