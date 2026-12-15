@@ -6,6 +6,7 @@
 ## X-License: GPL-2.0-or-later
 ## X-Copyright: Copyright (C) 2026 Baz Studios LLC
 ## X-Website: https://github.com/BazAddons/BazQuest
+## X-Curse-Project-ID: 1876024
 ## Category: Quests
 ## SavedVariables: BazQuestDB
 ## SavedVariablesPerCharacter: BazQuestCharDB
