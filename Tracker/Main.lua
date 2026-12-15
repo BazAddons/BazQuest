@@ -26,10 +26,27 @@ local function BlizzardTracker() return _G.ObjectiveTrackerFrame end
 
 function Main:IsActive() return host:Get("enabled") end
 
+-- The game puts its tracker back by itself: whenever the whole interface
+-- comes back (Alt-Z, a cinematic), its managed frames are parented to the
+-- right-hand column again, and the game's tracker would show under ours
+-- until a reload. So whenever it is moved while ours stands in, it goes
+-- straight back out of sight.
+local watching
+local function WatchBlizzardTracker(blizzard)
+    if watching then return end
+    watching = true
+    hooksecurefunc(blizzard, "SetParent", function(_, parent)
+        if parent ~= hiddenParent and Main:IsActive() and not inEditMode then
+            Main:UpdateBlizzardTracker()
+        end
+    end)
+end
+
 -- Hides or brings back the game's tracker. Reparenting is all we do.
 function Main:UpdateBlizzardTracker()
     local blizzard = BlizzardTracker()
     if not blizzard then return end
+    WatchBlizzardTracker(blizzard)
     T.AfterCombat("blizzardTracker", function()
         local hide = self:IsActive() and not inEditMode
         if hide then

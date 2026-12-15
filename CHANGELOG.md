@@ -1,5 +1,10 @@
 # BazQuest
 
+## 002
+
+- The game's own tracker no longer shows up under BazQuest's after Alt-Z or a cinematic.
+- The minimap button's tooltip uses the same words as every other Baz addon's.
+
 ## 001
 
 First version: an objective tracker of its own, with the game's look and everything it already does.

@@ -121,9 +121,29 @@ Check(ObjectiveTrackerFrame:GetParent() == UIParentRightManagedFrameContainer an
 EventRegistry:TriggerEvent("EditMode.Exit")
 Check(ObjectiveTrackerFrame:GetParent() == BazQuestHiddenParent and T.Frame:IsShown(), "edit mode exit")
 
+-- The game parents its tracker to the right-hand column again whenever the
+-- interface comes back (Alt-Z, a cinematic). It must go straight back out
+-- of sight, not show under ours until a reload.
+local function GameSetsTrackerParent(parent)
+    ObjectiveTrackerFrame:SetParent(parent)
+    for _, hook in ipairs(TestHooks) do
+        if hook[1] == ObjectiveTrackerFrame and hook[2] == "SetParent" then hook[3](ObjectiveTrackerFrame, parent) end
+    end
+end
+GameSetsTrackerParent(UIParentRightManagedFrameContainer)
+Check(ObjectiveTrackerFrame:GetParent() == BazQuestHiddenParent, "game's tracker shown again when the interface came back")
+-- In combat it waits for combat to end.
+TestCombat = true
+GameSetsTrackerParent(UIParentRightManagedFrameContainer)
+TestCombat = false
+TestFire("PLAYER_REGEN_ENABLED")
+Check(ObjectiveTrackerFrame:GetParent() == BazQuestHiddenParent, "game's tracker not hidden after combat")
+
 -- Switching back to the game's tracker.
 host:Command("blizzard")
 Check(ObjectiveTrackerFrame:GetParent() == UIParentRightManagedFrameContainer and not T.Frame:IsShown(), "switch to Blizzard")
+GameSetsTrackerParent(UIParentRightManagedFrameContainer)
+Check(ObjectiveTrackerFrame:GetParent() == UIParentRightManagedFrameContainer, "game's tracker hidden while it is the one in use")
 host:Command("blizzard")
 Check(T.Frame:IsShown(), "switch back")
 
