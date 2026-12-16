@@ -1,5 +1,10 @@
 # BazQuest
 
+## 003
+
+- On Retail, the settings window and the BazSkin trim are gray, to match Retail's own windows. Forever looks the same as before.
+- Works with Retail 12.1.7.
+
 ## 002
 
 - The game's own tracker no longer shows up under BazQuest's after Alt-Z or a cinematic.
