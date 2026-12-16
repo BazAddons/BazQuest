@@ -113,7 +113,9 @@ function Container:Update(dirtyUpdate)
         if module:IsTruncated() then availableHeight = 0 end
     end
 
-    if previous then
+    -- A collapsed tracker's sections are hidden but keep their height, so
+    -- the background goes with them, leaving the header alone.
+    if previous and not self.isCollapsed then
         -- The background starts at the line under the first section's
         -- header. That line is 2 to 5 above the header frame's bottom in the art;
         -- starting at 2 keeps the background from showing above it.

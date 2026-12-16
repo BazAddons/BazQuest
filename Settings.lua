@@ -191,6 +191,17 @@ Add("questLog", "logHideDone", "Hide finished quests", "toggle", false, {
     disabled = Off,
 })
 
+-- Forever only: every quest the game has, and which this character has done.
+if host.Journal then
+    Section("questJournal", "Quest Journal", 9.5)
+    Button("questJournal", "openJournal", "Open the Quest Journal", function()
+        if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
+        host.Journal:Toggle()
+    end, {
+        desc = "Every quest in the game by zone, with what this character has done and what's left. Click a quest to set a waypoint to its quest giver. Also /bq journal, or middle-click the minimap button. Needs the QuestieDB addon.",
+    })
+end
+
 Section("modules", "Sections", 10)
 for _, row in ipairs({
     { "scenario", "Scenarios, dungeons and delves" },

@@ -1,7 +1,22 @@
 -- SPDX-License-Identifier: MIT
 local host = BazQuest
 
-host:RegisterUserGuide(host.name, {
+-- Forever-only parts are written as `forever and ...`; on Retail they are
+-- false, and Clean takes them out of every list.
+local forever = host.Journal ~= nil
+local function Clean(t)
+    if type(t) ~= "table" then return t end
+    local out, n = {}, 0
+    for i = 1, table.maxn(t) do
+        if t[i] ~= false and t[i] ~= nil then n = n + 1; out[n] = Clean(t[i]) end
+    end
+    for k, v in pairs(t) do
+        if type(k) ~= "number" then out[k] = Clean(v) end
+    end
+    return out
+end
+
+host:RegisterUserGuide(host.name, Clean({
     title = "BazQuest",
     intro = "An objective tracker of its own. It looks and works like the game's tracker, then adds the things the game's never had: smarter ordering, zone filters, quest details on hover, and help at the quest giver.",
     pages = {
@@ -159,6 +174,30 @@ host:RegisterUserGuide(host.name, {
             },
         },
 
+        forever and {
+            title = "Quest Journal (Forever)",
+            blocks = {
+                { type = "lead", text = "Every quest in the game, sorted by zone, with what this character has done and what's left." },
+                { type = "paragraph", text = "Open it from the tracker's menu button, next to the minimize button, with **/bq journal**, a middle-click on the BazQuest minimap button, or {setting:openJournal} on the Quests page. It needs the **QuestieDB** addon, which knows every quest; the game itself only knows which ones you've handed in." },
+                { type = "h3", text = "Reading it" },
+                { type = "list", items = {
+                    "The bar at the top left counts every quest you can do. The bar at the top right counts the zone you've chosen.",
+                    "Zones are grouped by continent, then dungeons and raids, class quests, professions and world events. Click a group's heading to fold it.",
+                    "A check mark means done. A gold **!** means not done yet. A quest log icon means it's in your log now.",
+                    "A level in red means you're not high enough yet.",
+                } },
+                { type = "h3", text = "On a quest" },
+                { type = "table", columns = { "You do this", "It does this" }, rows = {
+                    { "Hover it", "Its level, who starts it, the quests that come before it and what it leads to." },
+                    { "Click a quest you haven't done", "Sets a waypoint to its quest giver: BazGPS's arrow if you have it, or the game's own map pin." },
+                    { "Click a quest in your log", "Opens it in your quest log." },
+                } },
+                { type = "h3", text = "Filters" },
+                { type = "paragraph", text = "The search box finds zones and quests by name. The filter button chooses what shows: done quests, quests not done yet, quests you can't do, and repeatable quests. It can also hide zones you've finished." },
+                { type = "note", style = "info", text = "Only quests you can still do are counted. Quests for another race, class or profession, the other choice when two quests rule each other out, and breadcrumbs you went past don't count. Daily and repeatable quests don't count either, since the game never marks them done. QuestieDB doesn't know every quest that's been removed from the game, so a few may show as not done." },
+            },
+        } or false,
+
         {
             title = "Sections",
             blocks = {
@@ -172,10 +211,13 @@ host:RegisterUserGuide(host.name, {
             title = "Settings and launcher",
             blocks = {
                 { type = "paragraph", text = "Open settings with **/bq**, from the minimap button, or from Options > AddOns > BazQuest. Settings are spread over three pages: General, Quests and Sections." },
+                { type = "h3", text = "The tracker's menu" },
+                { type = "paragraph", text = "The button beside the tracker's minimize button opens a menu of the switches you'd change while playing: what the tracker shows and in what order, zone headings, tracking the quests in your zone, accepting and handing in quests, and locking the tracker. With BazGPS installed it also turns BazGPS's compass line and arrow on and off. **BazQuest settings...** at the bottom opens everything else." },
                 { type = "h3", text = "The minimap button" },
                 { type = "list", items = {
                     "Click it to open settings.",
                     "Right-click it to switch between BazQuest's tracker and the game's.",
+                    forever and "Middle-click it to open the Quest Journal (Forever).",
                     "Drag it to move it around the minimap.",
                 } },
                 { type = "paragraph", text = "{setting:launcherMode} on the General page chooses where that button lives: **Minimap button**, **Addon compartment menu**, or **Off**. Slash commands always work, whichever you pick." },
@@ -196,10 +238,11 @@ host:RegisterUserGuide(host.name, {
                     { "/bq lock", "Stops the tracker moving." },
                     { "/bq reset", "Puts the tracker back where the game's tracker sits, following Edit Mode again." },
                     { "/bq blizzard", "Switches between BazQuest's tracker and the game's." },
+                    forever and { "/bq journal", "Opens the Quest Journal (Forever)." },
                     { "/bq errors", "Shows error reports you can copy and send in." },
                     { "/bq help", "Lists every command in chat." },
                 } },
             },
         },
     },
-})
+}))

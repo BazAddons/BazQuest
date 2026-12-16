@@ -2,7 +2,7 @@
 ## Title: BazQuest
 ## Notes: An objective tracker of our own: the game's look and features, ready to grow.
 ## Author: Baz4k
-## Version: 003
+## Version: 004
 ## X-License: MIT
 ## X-Copyright: Copyright (C) 2026 Baz Studios LLC
 ## X-Website: https://github.com/BazAddons/BazQuest
@@ -10,7 +10,7 @@
 ## Category: Quests
 ## SavedVariables: BazQuestDB, BazErrorsDB
 ## SavedVariablesPerCharacter: BazQuestCharDB
-## OptionalDeps: LibSharedMedia-3.0, QuestieDB
+## OptionalDeps: LibSharedMedia-3.0, QuestieDB, BazGPS
 ## IconTexture: Interface\Icons\INV_Scroll_03
 
 Libs/BazSettings.lua
@@ -33,6 +33,9 @@ Modules/AutoTrack.lua
 Modules/QuestGiver.lua
 Modules/AutoQuest.lua
 Modules/QuestLog.lua
+Modules/Journal.lua
+Modules/JournalFrame.lua
+Tracker/HeaderMenu.lua
 Tracker/Main.lua
 Tracker/Fonts.lua
 Settings.lua

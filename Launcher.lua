@@ -11,6 +11,7 @@ host.launcher = private.BazLauncher:Create({
     store = function() return BazQuestDB end,
     settings = function() host:ShowOptions() end,
     rightClick = { "switch trackers", function() host:Command("blizzard") end },
+    middleClick = host.Journal and { "open the Quest Journal", function() host.Journal:Toggle() end } or nil,
 })
 host.launcher:AddToSettings(host.settingsSpec)
 host:OnInitialize(function() host.launcher:Initialize() end)

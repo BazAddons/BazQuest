@@ -9,6 +9,9 @@ local host = BazQuest
 local T = host.Tracker
 local Texture, Font, Anim = T.Texture, T.Font, T.AnimationGroup
 
+-- The gap between the lines of a quest title or objective that wraps.
+T.WRAP_SPACING = 3
+
 local function Button(parent, size, normal, pushed, highlight)
     local button = CreateFrame("Button", nil, parent)
     button:SetSize(size[1], size[2])
@@ -60,6 +63,7 @@ T:RegisterTemplate("BazQuestContainerHeader", { type = "Frame", mixins = { T.Con
     self.MinimizeButton:SetPoint("RIGHT", -1, 0)
     self.FilterButton = Button(self, { 18, 19 }, "ui-questtrackerbutton-filter", "ui-questtrackerbutton-filter-pressed", "ui-questtrackerbutton-red-highlight")
     self.FilterButton:SetPoint("RIGHT", self.MinimizeButton, "LEFT", -2, 0)
+    -- Tracker/HeaderMenu.lua shows it when it has something to offer.
     self.FilterButton:Hide()
     self.MinimizeButton:SetScript("OnClick", function()
         T.PlaySound(T.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON"))
@@ -116,6 +120,7 @@ end })
 T:RegisterTemplate("BazQuestBlock", { type = "Frame", mixins = { T.BlockMixin }, build = function(self)
     self:Hide()
     self.HeaderText = Font(self, "ARTWORK", T.LineFont)
+    self.HeaderText:SetSpacing(T.WRAP_SPACING)
     self.HeaderText:SetPoint("TOPLEFT")
     self.HeaderText:SetPoint("RIGHT")
     local header = CreateFrame("Button", nil, self)
@@ -168,6 +173,7 @@ T:RegisterTemplate("BazQuestLine", { type = "Frame", mixins = { T.LineMixin }, b
     self.Dash = Font(self, "ARTWORK", T.LineFont, { text = QUEST_DASH or "- " })
     self.Dash:SetPoint("TOPLEFT", 0, 1)
     self.Text = Font(self, "ARTWORK", T.LineFont)
+    self.Text:SetSpacing(T.WRAP_SPACING)
     self.Text:SetPoint("TOP")
     self.Text:SetPoint("LEFT", self.Dash, "RIGHT")
     self.Text:SetPoint("RIGHT")

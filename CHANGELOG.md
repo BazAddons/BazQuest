@@ -1,23 +1,9 @@
 # BazQuest
 
-## 003
+## 004
 
-- On Retail, the settings window and the BazSkin trim are gray, to match Retail's own windows. Forever looks the same as before.
-- Works with Retail 12.1.7.
-
-## 002
-
-- The game's own tracker no longer shows up under BazQuest's after Alt-Z or a cinematic.
-- The minimap button's tooltip uses the same words as every other Baz addon's.
-
-## 001
-
-First version: an objective tracker of its own, with the game's look and everything it already does.
-
-- Takes the game's place as soon as you log in. `/bq blizzard`, or a right-click on the minimap button, switches back to the game's tracker and back again.
-- Follows Edit Mode out of the box, or sits wherever you drop it; it can stay centered under the minimap.
-- Orders quests five ways, can show only the quests in your zone, and can group them under zone headings with your zone first.
-- Can track every quest in the zone you arrive in.
-- Quest details on hover, the quest giver's name, and with QuestieDB installed, where a quest sits in its chain: "(2/5)" after the title, what comes next and who gives it.
-- Marks the reward choices worth a look, and can accept and hand in quests for you.
-- A tidier quest log, settings for each section, and a User Manual in the settings window. `/bq` opens it.
+- Quest Journal (Forever): every quest in the game, sorted by zone, with what this character has done and what's left. Progress bars for the whole game and for each zone, a search box and filters. Hover a quest to see who starts it and the quests before and after it; click one to set a waypoint to its quest giver (BazGPS's arrow if you have it). Needs the QuestieDB addon. Open it with /bq journal, a middle-click on the minimap button, or the tracker's new menu.
+- The tracker has a menu button beside its minimize button, with the switches you change while playing: what the tracker shows and in what order, zone headings, tracking quests in your zone, accepting and handing in quests, locking the tracker, and BazGPS's compass line and arrow when BazGPS is installed.
+- Collapsing the tracker now rolls its background up with it.
+- A quest title or objective that wraps onto a second line has a little more room between the lines.
+- On Retail, the gray window frames were missing from the last download. They're included now.
