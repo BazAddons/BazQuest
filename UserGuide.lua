@@ -1,9 +1,8 @@
 -- SPDX-License-Identifier: MIT
 local host = BazQuest
 
--- Forever-only parts are written as `forever and ...`; on Retail they are
--- false, and Clean takes them out of every list.
-local forever = host.Journal ~= nil
+-- Parts that may not apply are written as `x and ...`; when they don't,
+-- they are false, and Clean takes them out of every list.
 local function Clean(t)
     if type(t) ~= "table" then return t end
     local out, n = {}, 0
@@ -174,8 +173,8 @@ host:RegisterUserGuide(host.name, Clean({
             },
         },
 
-        forever and {
-            title = "Quest Journal (Forever)",
+        {
+            title = "Quest Journal",
             blocks = {
                 { type = "lead", text = "Every quest in the game, sorted by zone, with what this character has done and what's left." },
                 { type = "paragraph", text = "Open it from the tracker's menu button, next to the minimize button, with **/bq journal**, a middle-click on the BazQuest minimap button, or {setting:openJournal} on the Quests page. It needs the **QuestieDB** addon, which knows every quest; the game itself only knows which ones you've handed in." },
@@ -217,7 +216,7 @@ host:RegisterUserGuide(host.name, Clean({
                 { type = "list", items = {
                     "Click it to open settings.",
                     "Right-click it to switch between BazQuest's tracker and the game's.",
-                    forever and "Middle-click it to open the Quest Journal (Forever).",
+                    "Middle-click it to open the Quest Journal.",
                     "Drag it to move it around the minimap.",
                 } },
                 { type = "paragraph", text = "{setting:launcherMode} on the General page chooses where that button lives: **Minimap button**, **Addon compartment menu**, or **Off**. Slash commands always work, whichever you pick." },
@@ -238,7 +237,7 @@ host:RegisterUserGuide(host.name, Clean({
                     { "/bq lock", "Stops the tracker moving." },
                     { "/bq reset", "Puts the tracker back where the game's tracker sits, following Edit Mode again." },
                     { "/bq blizzard", "Switches between BazQuest's tracker and the game's." },
-                    forever and { "/bq journal", "Opens the Quest Journal (Forever)." },
+                    { "/bq journal", "Opens the Quest Journal." },
                     { "/bq errors", "Shows error reports you can copy and send in." },
                     { "/bq help", "Lists every command in chat." },
                 } },

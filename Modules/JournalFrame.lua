@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
--- BazQuest: the Quest Journal window (Forever only)
+-- BazQuest: the Quest Journal window
 --
 -- Built like Forever's own Legacy Challenges window, from the same art:
 -- a portrait frame, the challenge backdrop, zones down the left with

@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
--- BazQuest: the Quest Journal's data (Forever only)
+-- BazQuest: the Quest Journal's data
 --
 -- Every quest the game has, from the QuestieDB addon, against what this
 -- character has handed in, from the game itself. QuestieDB is read while
@@ -17,9 +17,6 @@
 -- The counts only include quests that are done, in the log or open.
 ---------------------------------------------------------------------------
 local host = BazQuest
-
-local FOREVER = ((GetBuildInfo and select(4, GetBuildInfo())) or 0) < 100000
-if not FOREVER then return end
 
 local Journal = { zones = {}, quests = {}, ready = false }
 host.Journal = Journal

@@ -1,8 +1,8 @@
-## Interface: 16001, 120107
+## Interface: 16001
 ## Title: BazQuest
 ## Notes: An objective tracker of our own: the game's look and features, ready to grow.
 ## Author: Baz4k
-## Version: 004
+## Version: 005
 ## X-License: MIT
 ## X-Copyright: Copyright (C) 2026 Baz Studios LLC
 ## X-Website: https://github.com/BazAddons/BazQuest

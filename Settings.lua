@@ -191,7 +191,7 @@ Add("questLog", "logHideDone", "Hide finished quests", "toggle", false, {
     disabled = Off,
 })
 
--- Forever only: every quest the game has, and which this character has done.
+-- Every quest the game has, and which this character has done.
 if host.Journal then
     Section("questJournal", "Quest Journal", 9.5)
     Button("questJournal", "openJournal", "Open the Quest Journal", function()

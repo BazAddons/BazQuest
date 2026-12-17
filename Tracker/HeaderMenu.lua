@@ -3,7 +3,7 @@
 -- BazQuest: the tracker header's menu button
 --
 -- The button left of the minimize button opens the tracker's menu: the
--- Quest Journal (Forever), the quest switches you'd flip while playing,
+-- Quest Journal, the quest switches you'd flip while playing,
 -- BazGPS's compass line and arrow when BazGPS is installed, and a way to
 -- the rest of the settings.
 ---------------------------------------------------------------------------
