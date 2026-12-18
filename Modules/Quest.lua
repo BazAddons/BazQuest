@@ -506,8 +506,10 @@ function Quest:UpdateSingle(quest)
     if QuestUtil.CanCreateQuestGroup(questID) then
         block:AddRightEdgeFrame(self.findGroupButtonSettings, questID)
     end
+    block.ItemButton = nil
     if QuestUtil.QuestShowsItemByIndex(logIndex, isComplete) then
-        block.ItemButton = block:AddRightEdgeFrame(self.questItemButtonSettings, logIndex)
+        -- The log can reorder while the secure button is locked to this quest.
+        block.ItemButton = block:AddRightEdgeFrame(self.questItemButtonSettings, questID, logIndex)
     end
     local giveBack = T.QuestExtras and T.QuestExtras:ReserveDistance(block, questID)
     block:SetHeader(title)

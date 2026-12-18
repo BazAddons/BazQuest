@@ -14,20 +14,23 @@ for file in sorted(ROOT.rglob("*.lua")):
     ok, error = compile_check(file.read_text(encoding="utf-8"), str(file.relative_to(ROOT)))
     assert ok, error
 
-run = lua.eval("""function(code, name, private)
-    local f = assert(loadstring(code, name))
-    return f("BazQuest", private)
-end""")
-lua.execute((ROOT / "tests/stubs.lua").read_text(encoding="utf-8"))
-lua.execute((ROOT / "tests/questlog.lua").read_text(encoding="utf-8"))
-private = lua.table()
-toc = (ROOT / "BazQuest.toc").read_text(encoding="utf-8")
-for line in toc.splitlines():
-    line = line.strip()
-    if not line or line.startswith("#"):
-        continue
-    path = ROOT / line.replace("\\", "/")
-    assert path.exists(), f"{line} is listed in the TOC but missing"
-    run(path.read_text(encoding="utf-8"), line, private)
-lua.execute((ROOT / "tests/smoke.lua").read_text(encoding="utf-8"))
-lua.execute((ROOT / "tests/journal.lua").read_text(encoding="utf-8"))
+# Independent logins keep the protected-button tests out of the journal fixture.
+for suite in (("smoke", "journal"), ("item_button",)):
+    lua = LuaRuntime(unpack_returned_tuples=True)
+    run = lua.eval("""function(code, name, private)
+        local f = assert(loadstring(code, name))
+        return f("BazQuest", private)
+    end""")
+    lua.execute((ROOT / "tests/stubs.lua").read_text(encoding="utf-8"))
+    lua.execute((ROOT / "tests/questlog.lua").read_text(encoding="utf-8"))
+    private = lua.table()
+    toc = (ROOT / "BazQuest.toc").read_text(encoding="utf-8")
+    for line in toc.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        path = ROOT / line.replace("\\", "/")
+        assert path.exists(), f"{line} is listed in the TOC but missing"
+        run(path.read_text(encoding="utf-8"), line, private)
+    for test in suite:
+        lua.execute((ROOT / f"tests/{test}.lua").read_text(encoding="utf-8"))

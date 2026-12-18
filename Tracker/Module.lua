@@ -376,6 +376,7 @@ function Module:GetRightEdgeFrame(settings, identifier)
     if not frame then
         if settings.acquire then
             frame = settings.acquire(self)
+            if not frame then return end -- deferred secure button
         else
             frame = self:AcquireFrame(settings.template)
             frame:Show()

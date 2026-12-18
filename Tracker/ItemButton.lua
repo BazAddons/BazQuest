@@ -31,11 +31,32 @@ local active, pool = {}, {}
 
 local Button = {}
 
-function Button:UpdateCooldown()
-    local index = self.questLogIndex
+-- A log index can be reused even before the next tracker layout. Only read
+-- item-specific UI data from a slot that still describes the committed action.
+local function CurrentItem(button)
+    local index = button.questLogIndex
+    if not button.ownerBlock or not index or not button.link
+        or C_QuestLog.GetQuestIDForLogIndex(index) ~= button.questID then return end
+    local link, _, charges = GetQuestLogSpecialItemInfo(index)
+    if link == button.link then return index, charges end
+end
+
+local function ShowTooltip(button)
+    if not button.link then GameTooltip:Hide(); return end
+    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+    local index = CurrentItem(button)
+    if index then
+        GameTooltip:SetQuestLogSpecialItem(index)
+    else
+        GameTooltip:SetHyperlink(button.link)
+    end
+end
+
+function Button:UpdateCooldown(index)
+    index = index or CurrentItem(self)
     if not index or not GetQuestLogSpecialItemCooldown then return end
     local start, duration, enable = GetQuestLogSpecialItemCooldown(index)
-    if start then
+    if start and duration then
         if CooldownFrame_Set then CooldownFrame_Set(self.Cooldown, start, duration, enable) end
         local dim = duration > 0 and enable == 0
         self.icon:SetVertexColor(dim and 0.4 or 1, dim and 0.4 or 1, dim and 0.4 or 1)
@@ -57,12 +78,20 @@ function Button:OnUpdate(elapsed)
     if not timer or not self.questLogIndex then return end
     timer = timer - elapsed
     if timer <= 0 then
-        local _, _, charges = GetQuestLogSpecialItemInfo(self.questLogIndex)
-        if not charges or charges ~= self.charges then
-            if T.modules and T.modules.quest then T.modules.quest:MarkDirty() end
+        self.rangeTimer = TOOLTIP_UPDATE_TIME or 0.2
+        local index, charges = CurrentItem(self)
+        if not index then
+            self.HotKey:Hide()
+            self.rangeTimer = nil
+            if InCombatLockdown() then Items.pending = true
+            elseif self.ownerBlock then self.ownerBlock.parentModule:MarkDirty() end
             return
         end
-        local valid = IsQuestLogSpecialItemInRange and IsQuestLogSpecialItemInRange(self.questLogIndex)
+        if charges and charges ~= self.charges then
+            self.ownerBlock.parentModule:MarkDirty()
+            return
+        end
+        local valid = IsQuestLogSpecialItemInRange and IsQuestLogSpecialItemInRange(index)
         if valid == 0 then
             self.HotKey:Show(); self.HotKey:SetVertexColor(1, 0.1, 0.1)
         elseif valid == 1 then
@@ -70,17 +99,38 @@ function Button:OnUpdate(elapsed)
         else
             self.HotKey:Hide()
         end
-        timer = TOOLTIP_UPDATE_TIME or 0.2
+    else
+        self.rangeTimer = timer
     end
-    self.rangeTimer = timer
 end
 
--- Called by the block during layout. The secure parts wait for peace.
-function Button:SetUp(questLogIndex)
-    local link, item, charges = GetQuestLogSpecialItemInfo(questLogIndex)
-    self.questLogIndex = questLogIndex
-    self.questID = C_QuestLog.GetQuestIDForLogIndex(questLogIndex)
+-- Commit the secure item before changing anything that identifies it. Keep
+-- the old action and its presentation together until a fresh post-combat layout.
+function Button:SetUp(questID, questLogIndex)
+    local link, item, charges
+    if questLogIndex and C_QuestLog.GetQuestIDForLogIndex(questLogIndex) == questID then
+        link, item, charges = GetQuestLogSpecialItemInfo(questLogIndex)
+    end
+    local current = self:GetAttribute("item")
+    if InCombatLockdown() and (not link or current ~= link or self.questID ~= questID) then
+        Items.pending = true
+        self.rangeTimer = nil
+        self.HotKey:Hide()
+        if GameTooltip:IsOwned(self) then ShowTooltip(self) end
+        return
+    end
+    if current ~= link then self:SetAttribute("item", link) end
+    if self.link ~= link or self.questID ~= questID then
+        self.Cooldown:Clear()
+        self.icon:SetVertexColor(1, 1, 1)
+        self.HotKey:Hide()
+        self.GlowAnim:Stop()
+        self.Glow:Hide()
+    end
+    self.questLogIndex, self.questID = questLogIndex, questID
     self.link, self.charges = link, charges
+    if GameTooltip:IsOwned(self) then ShowTooltip(self) end
+    if not link then self:Hide(); return end
     self.rangeTimer = -1
     self.icon:SetTexture(item)
     if charges and charges > 1 then
@@ -88,16 +138,9 @@ function Button:SetUp(questLogIndex)
     else
         self.Count:Hide()
     end
-    self:UpdateCooldown()
+    self:UpdateCooldown(questLogIndex)
     if C_Minimap and C_Minimap.IsInsideQuestBlob and self.questID then
         self:UpdateInsideBlob(self.questID, C_Minimap.IsInsideQuestBlob(self.questID))
-    end
-    if self:GetAttribute("item") ~= link then
-        if InCombatLockdown() then
-            Items.pending = true
-        else
-            self:SetAttribute("item", link)
-        end
     end
 end
 
@@ -109,6 +152,11 @@ end
 
 function Button:ReleaseFromBlock()
     self.ownerBlock, self.previous = nil, nil
+    self.rangeTimer = nil
+    self.HotKey:Hide()
+    self.GlowAnim:Stop()
+    self.Glow:Hide()
+    if GameTooltip:IsOwned(self) then ShowTooltip(self) end
     active[self] = nil
     pool[#pool + 1] = self
     self.used = nil
@@ -156,6 +204,7 @@ local function Create()
 
     button:SetScript("OnUpdate", button.OnUpdate)
     button:SetScript("OnEvent", function(self, event, ...)
+        if not self.ownerBlock then return end
         if event == "PLAYER_TARGET_CHANGED" then
             self.rangeTimer = -1
         elseif event == "BAG_UPDATE_COOLDOWN" then
@@ -170,11 +219,7 @@ local function Create()
         pcall(self.RegisterEvent, self, "PLAYER_INSIDE_QUEST_BLOB_STATE_CHANGED")
     end)
     button:SetScript("OnHide", function(self) self:UnregisterAllEvents() end)
-    button:SetScript("OnEnter", function(self)
-        if not self.questLogIndex then return end
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetQuestLogSpecialItem(self.questLogIndex)
-    end)
+    button:SetScript("OnEnter", ShowTooltip)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
     button:HookScript("OnClick", function(self)
         if IsModifiedClick("CHATLINK") and self.link and ChatFrameUtil and ChatFrameUtil.GetActiveWindow
@@ -188,6 +233,8 @@ end
 
 -- Right-edge frame settings for quest modules use this to get a button.
 function Items.Acquire()
+    -- Even a released button may still be visible and usable in combat.
+    if InCombatLockdown() then Items.pending = true; return end
     local button = table.remove(pool) or Create()
     active[button] = true
     button.used = true
@@ -200,7 +247,7 @@ end
 
 local function Place(button)
     local block = button.ownerBlock
-    if not (block and block:IsVisible() and block:GetRight()) then
+    if not (button.link and block and block:IsVisible() and block:GetRight()) then
         button:Hide()
         return
     end
@@ -214,7 +261,6 @@ local function Place(button)
     else
         button:SetPoint("TOPRIGHT", holder, "BOTTOMLEFT", block:GetRight() + button.offsetX, block:GetTop() + button.offsetY)
     end
-    if button.link and button:GetAttribute("item") ~= button.link then button:SetAttribute("item", button.link) end
     button:Show()
 end
 
@@ -246,7 +292,15 @@ end
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:SetScript("OnEvent", function() Items:Refresh() end)
+events:SetScript("OnEvent", function()
+    -- Re-read both watch lists, including removals, changed indices and items
+    -- that were first requested while we couldn't acquire secure buttons.
+    if Items.pending then
+        T.modules.quest:MarkDirty()
+        T.modules.campaign:MarkDirty()
+    end
+    Items:Refresh()
+end)
 
 function Items:IsPending() return self.pending end
 function Items:ActiveButtons() return active end

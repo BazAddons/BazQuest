@@ -445,7 +445,7 @@ end
 -- leftwards and push the header and lines in from the right.
 function Block:AddRightEdgeFrame(settings, identifier, ...)
     local frame = self.parentModule:GetRightEdgeFrame(settings, identifier)
-    if self.rightEdgeFrame == frame then return end
+    if not frame or self.rightEdgeFrame == frame then return end
     local spacing = self.parentModule.rightEdgeFrameSpacing
     if frame.PlaceOnBlock then
         frame:PlaceOnBlock(self, self.rightEdgeFrame, settings, spacing)
