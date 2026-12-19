@@ -1141,10 +1141,29 @@ function UI:AttachJournalButton(list)
     end
 end
 
+local function ShowQuestieDBNotice()
+    if host:Get("hideQuestieDBNotice") or Journal:Available() then return end
+    StaticPopupDialogs.BAZQUEST_MISSING_QUESTIEDB = {
+        text = "|cffffd100BazQuest|r\n\nThe Quest Journal is unavailable without QuestieDB. Install or enable QuestieDB to use it.\n\nYour quest tracker will still work.",
+        button1 = "Okay",
+        button2 = "Never show this again",
+        -- Escape and other dismissals also call OnCancel.
+        OnCancel = function(_, _, reason)
+            if reason == "clicked" then host:Set("hideQuestieDBNotice", true) end
+        end,
+        timeout = 0, whileDead = true, hideOnEscape = true,
+    }
+    StaticPopup_Show("BAZQUEST_MISSING_QUESTIEDB")
+end
+
 host:OnInitialize(function()
+    if not Journal:Available() then
+        host.Tracker.AfterCombat("questieDBNotice", ShowQuestieDBNotice)
+        return
+    end
     if QuestScrollFrame then
         UI:AttachJournalButton(QuestScrollFrame)
-    elseif Journal:Available() then
+    else
         -- The world map can load after login.
         local loader = CreateFrame("Frame")
         loader:RegisterEvent("ADDON_LOADED")

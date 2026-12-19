@@ -43,6 +43,32 @@ end
 -- per side, so each side's trim was matched by eye in game.
 local BAR_OVERHANG = 2   -- how far the lines run past the background
 local BACKGROUND_SIDE = 20 -- the background runs this far past the 260-wide tracker
+-- Inset the header contents 10 units from the visible background edges.
+-- Keep the buttons' individual trim offsets for their transparent margins.
+local HEADER_OUTSET = BACKGROUND_SIDE - 10
+local BUTTON_EDGE_GAP = 4
+
+local function PlaceHeaderButton(header, x)
+    local button = header.MinimizeButton
+    if button.headerX == x then return end
+    button.headerX = x
+    button:ClearAllPoints()
+    button:SetPoint("RIGHT", header, "RIGHT", x, 0)
+end
+
+-- Only the controls move inward. The book follows the primary button,
+-- and section buttons must still scroll vertically with their headers.
+function T:PositionHeaderButtons(frame)
+    local right = frame:GetRight()
+    if not right then return end
+    local room = UIParent:GetRight() * UIParent:GetEffectiveScale() / frame:GetEffectiveScale() - right
+    local x = math.min(HEADER_OUTSET, room - BUTTON_EDGE_GAP - 1)
+    PlaceHeaderButton(frame.Header, x - 1)
+    for _, module in ipairs(frame.modules) do
+        PlaceHeaderButton(module.Header, x + 1)
+    end
+end
+
 local function StretchBar(texture, emptyLeft, emptyRight)
     local left = -(BACKGROUND_SIDE + BAR_OVERHANG + emptyLeft)
     local right = BACKGROUND_SIDE + BAR_OVERHANG + emptyRight
@@ -55,12 +81,13 @@ T.HEADER_BACKGROUND_SIDE = BACKGROUND_SIDE
 
 T:RegisterTemplate("BazQuestContainerHeader", { type = "Frame", mixins = { T.ContainerHeaderMixin }, build = function(self)
     self:SetSize(260, 32)
+    self:SetHitRectInsets(-HEADER_OUTSET, -HEADER_OUTSET, 0, 0)
     self.Background = Texture(self, "BACKGROUND", 0, { atlas = "ui-questtracker-primary-objective-header", useAtlasSize = true })
     StretchBar(self.Background, 11, 18)
     self.Text = Font(self, "ARTWORK", T.HeaderFont, { justifyH = "LEFT", maxLines = 1, width = 208 })
-    self.Text:SetPoint("LEFT", 7, 0)
+    self.Text:SetPoint("LEFT", -HEADER_OUTSET, 0)
     self.MinimizeButton = Button(self, { 18, 19 }, "ui-questtrackerbutton-collapse-all", "ui-questtrackerbutton-collapse-all-pressed", "ui-questtrackerbutton-red-highlight")
-    self.MinimizeButton:SetPoint("RIGHT", -1, 0)
+    PlaceHeaderButton(self, HEADER_OUTSET - 1)
     self.MinimizeButton:SetScript("OnClick", function()
         T.PlaySound(T.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON"))
         self:GetParent():ToggleCollapsed()
@@ -86,13 +113,13 @@ T:RegisterTemplate("BazQuestModuleHeader", { type = "Frame", mixins = { T.Module
     self.Background = Texture(self, "BACKGROUND", 0, { atlas = "UI-QuestTracker-Secondary-Objective-Header", useAtlasSize = true })
     StretchBar(self.Background, 14.5, 18)
     self.Text = Font(self, "ARTWORK", T.HeaderFont, { justifyH = "LEFT", maxLines = 1, width = 200 })
-    self.Text:SetPoint("LEFT", 7, 0)
+    self.Text:SetPoint("LEFT", -HEADER_OUTSET, 0)
     self.Shine = Texture(self, "ARTWORK", 0, { atlas = "UI-QuestTracker-OBJFX-Shine", useAtlasSize = true, alpha = 0, scale = 0.95 })
     self.Shine:SetPoint("CENTER", -150, 1)
     self.Glow = Texture(self, "OVERLAY", 0, { atlas = "UI-QuestTracker-OBJFX-BarGlow", useAtlasSize = true, alpha = 0 })
     self.Glow:SetPoint("CENTER", -120, 1)
     self.MinimizeButton = Button(self, { 16, 16 }, "ui-questtrackerbutton-secondary-collapse", "ui-questtrackerbutton-secondary-collapse-pressed", "ui-questtrackerbutton-yellow-highlight")
-    self.MinimizeButton:SetPoint("RIGHT", 1, 0)
+    PlaceHeaderButton(self, HEADER_OUTSET + 1)
     self.MinimizeButton:SetScript("OnClick", function()
         T.PlaySound(T.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON"))
         self:GetParent():ToggleCollapsed()

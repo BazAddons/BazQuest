@@ -3,9 +3,7 @@
 -- BazQuest: modules
 --
 -- A module is one section of the tracker (Quests, Achievements...): a
--- header with its own minimize button and the blocks beneath it. Each
--- layout asks the module to fit as many blocks as the room it is given;
--- what does not fit is skipped, just like the game's tracker.
+-- header with its own minimize button and the blocks beneath it.
 ---------------------------------------------------------------------------
 local host = BazQuest
 local T = host.Tracker
@@ -18,7 +16,6 @@ T.ModuleDefaults = {
     blockTemplate = "BazQuestBlock",
     lineTemplate = "BazQuestLine",
     progressBarTemplate = "BazQuestProgressBar",
-    headerHeight = 25,        -- room the header takes, including space above it
     fromHeaderOffsetY = -10,  -- header to first block
     blockOffsetX = 20,        -- blocks are indented this far
     fromBlockOffsetY = -10,   -- block to block
@@ -26,8 +23,6 @@ T.ModuleDefaults = {
     bottomSpacing = 0,
     rightEdgeFrameSpacing = 0,
     leftMargin = 0,
-    hasDisplayPriority = false,
-    mustFit = false,
 }
 
 T.ModuleMixin = T.CreateMixin(T.SlidingMixin)
@@ -47,6 +42,7 @@ function T:CreateModule(key, ...)
     local header = T:Create("BazQuestModuleHeader", module)
     header:SetPoint("TOPLEFT")
     module.Header = header
+    module.headerHeight = header:GetHeight()
 
     local contents = CreateFrame("Frame", nil, module)
     contents:SetPoint("TOP", header, "BOTTOM")
@@ -67,7 +63,7 @@ function Module:OnEvent() end
 
 function Module:SetContainer(container)
     self.parentContainer = container
-    self:SetParent(container)
+    self:SetParent(container.content)
     self:ClearAllPoints()
     self:SetPoint("TOPLEFT")
     if not self.init then
@@ -281,6 +277,7 @@ function Module:InternalAddBlock(block)
     if self:IsCollapsed() then return false end
     block.nextBlock = nil
     local offsetY = self:AnchorBlock(block)
+    block.layoutTop = self.contentsHeight - offsetY
     if self.lastBlock then self.lastBlock.nextBlock = block end
     self.lastBlock = block
     if not self.firstBlock then self.firstBlock = block end

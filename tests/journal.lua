@@ -84,6 +84,27 @@ Check(header.journalButton, "book missing at login with QuestieDB")
 local book = header.journalButton
 local edge, anchor, side, gap = book:GetPoint()
 Check(edge == "RIGHT" and anchor == header.MinimizeButton and side == "LEFT" and gap == -2, "book spacing")
+-- The header artwork can overhang the screen. Keep the controls together
+-- and inside the right edge, including during a drag at a different scale.
+do
+    local frame = tracker.Frame
+    local section = tracker.modules.quest.Header
+    local function x(h) return select(4, h.MinimizeButton:GetPoint()) end
+    local primary, secondary = x(header), x(section)
+    function frame:GetEffectiveScale() return 1.5 end
+    local room = 0
+    function frame:GetRight() return UIParent:GetRight() / 1.5 - room end
+    frame.dragFollower.scripts.OnUpdate()
+    Check(x(header) <= -4 and x(section) <= -4, "buttons outside the screen")
+    Check(primary - x(header) == secondary - x(section), "uneven button shift")
+    Check(select(2, book:GetPoint()) == header.MinimizeButton and select(4, book:GetPoint()) == gap, "book detached")
+    room = 8
+    frame.dragFollower.scripts.OnUpdate()
+    Check(x(section) == 4, "buttons did not slide back during drag")
+    frame.GetRight, frame.GetEffectiveScale = nil, nil
+    frame:UpdateHeaderPosition()
+    Check(x(header) == primary and x(section) == secondary, "header button positions not restored")
+end
 Check(not rawget(header, "FilterButton"), "unexpected tracker menu button")
 tracker:SetupJournalButton()
 Check(header.journalButton == book and header.Text:GetWidth() == 208, "duplicate book")

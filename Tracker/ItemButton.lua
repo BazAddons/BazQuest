@@ -245,9 +245,28 @@ end
 -- Placement, after every layout (and when combat ends)
 ---------------------------------------------------------------------------
 
+-- A visible secure button cannot follow a scroll during combat. This
+-- includes released buttons still waiting to be hidden after combat.
+function Items:ScrollLocked()
+    if not InCombatLockdown() then return false end
+    for button in pairs(active) do if button:IsVisible() then return true end end
+    for _, button in ipairs(pool) do if button:IsVisible() then return true end end
+    return false
+end
+
 local function Place(button)
     local block = button.ownerBlock
-    if not (button.link and block and block:IsVisible() and block:GetRight()) then
+    local top = block and block:GetTop()
+    if not (button.link and top and block:IsVisible() and block:GetRight()) then
+        button:Hide()
+        return
+    end
+    -- The secure holder is outside the clipping frame. Never leave a
+    -- clickable quest item over the header or below the visible list.
+    top = top + button.offsetY
+    local viewport = T.Frame.viewport
+    local edge = viewport:GetTop()
+    if not edge or top > edge or top - button:GetHeight() < edge - viewport:GetHeight() then
         button:Hide()
         return
     end
@@ -259,7 +278,7 @@ local function Place(button)
         local _, y = previous:GetCenter()
         button:SetPoint("RIGHT", holder, "BOTTOMLEFT", previous:GetLeft() - button.spacing, y)
     else
-        button:SetPoint("TOPRIGHT", holder, "BOTTOMLEFT", block:GetRight() + button.offsetX, block:GetTop() + button.offsetY)
+        button:SetPoint("TOPRIGHT", holder, "BOTTOMLEFT", block:GetRight() + button.offsetX, top)
     end
     button:Show()
 end

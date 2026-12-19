@@ -12,8 +12,8 @@ BazQuest = private.BazHost:Create({
     title = "BazQuest",
     db = "BazQuestDB",
     slash = { "/bazquest", "/bq" },
-    -- A reset keeps which parts of the tracker are folded away.
-    keep = { "collapsed", "moduleCollapsed" },
+    -- Keep folded sections and dismissed notices across settings resets.
+    keep = { "collapsed", "moduleCollapsed", "hideQuestieDBNotice" },
     migrate = function(db)
         -- "Nearest quests first" became a Sort by choice.
         if db.sortByDistance ~= nil then

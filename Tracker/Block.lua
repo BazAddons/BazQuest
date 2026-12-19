@@ -331,6 +331,7 @@ function Block:AddObjective(key, text, template, useFullHeight, dashStyle, color
     local textHeight = self:SetStringText(line.Text, text, useFullHeight, colorStyle, self.isHighlighted)
     local height = overrideHeight or textHeight
     line:SetHeight(height)
+    line.layoutTop = self.height + spacing
     self.height = self.height + height + spacing
     self.lastRegion = line
     return line

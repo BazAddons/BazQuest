@@ -6,6 +6,7 @@ local T = host.Tracker
 TestFire("PLAYER_LOGIN")
 TestAdvance(0.1)
 assert(host:IsReady(), "did not initialize")
+assert(#TestPopups == 0, "unexpected notice with QuestieDB installed")
 
 local function Check(condition, message) if not condition then error(message, 2) end end
 
@@ -394,21 +395,74 @@ host:Set("trackerScale", 100)
 Check(math.abs(trackerFrame:GetScale() - 1) < 0.001, "scale not reset")
 Check(math.abs(BazQuestDB.position.x - 1000) < 0.01, "scaling back did not return: " .. BazQuestDB.position.x)
 
--- Centered under the minimap: x follows the minimap, drags move only up and down.
-Minimap.GetCenter = function() return 900, 600 end
-Minimap.GetEffectiveScale = function() return 1 end
-host:Set("position", { x = 1000, y = 700 })
-host:Set("alignMinimap", true)
-local _, _, _, ax, ay = trackerFrame:GetPoint(1)
-Check(math.abs(ax - (900 + 130)) < 0.01 and math.abs(ay - 700) < 0.01, "aligned position: " .. tostring(ax) .. "," .. tostring(ay))
-TestAdvance(0.3)
-Minimap.GetCenter = function() return 500, 600 end
-TestAdvance(0.3)
-_, _, _, ax = trackerFrame:GetPoint(1)
-Check(math.abs(ax - 630) < 0.01, "does not follow the minimap: " .. tostring(ax))
-host:Set("alignMinimap", false)
--- (The stub's GetRight is fixed, so check that the current place was saved.)
-Check(math.abs(BazQuestDB.position.x - trackerFrame:GetRight()) < 0.01, "current place not saved when centering was turned off")
+-- The circle is offset inside a scaled cluster. Moving the tracker must
+-- leave the minimap's vertical anchor and the tracker's saved position alone.
+do
+    MinimapCluster = CreateFrame("Frame", nil, UIParent)
+    local cluster = MinimapCluster
+    local originalParent = Minimap:GetParent()
+    cluster.MinimapContainer = CreateFrame("Frame", nil, cluster)
+    Minimap:SetParent(cluster.MinimapContainer)
+    function cluster:SetPointBase(...)
+        assert(not TestCombat, "moved minimap in combat")
+        self.points[1] = { ... }
+    end
+    function cluster:SetPoint() error("changed Edit Mode snapping") end
+    cluster:SetPointBase("TOPLEFT", UIParent, "TOPLEFT", 600, -50)
+    function cluster:GetEffectiveScale() return 1.25 end
+    function cluster:GetLeft() return self.points[1][4] end
+    function cluster:GetRight() return self:GetLeft() + 200 end
+    function Minimap:GetCenter() return (cluster:GetLeft() + 110) * 1.25, 600 end
+    local target = 870
+    function trackerFrame:GetCenter() return target, 300 end
+    host:Set("position", { x = 1000, y = 700 })
+    host:Set("alignMinimap", true)
+    Check(Minimap:GetCenter() == target and cluster.points[1][5] == -50, "minimap alignment")
+    local _, _, _, ax, ay = trackerFrame:GetPoint(1)
+    Check(ax == 1000 and ay == 700, "minimap moved the tracker")
+    TestShift = true
+    trackerFrame.Header.scripts.OnDragStart()
+    target = 950
+    TestAdvance(0.05)
+    Check(Minimap:GetCenter() == target and cluster.points[1][5] == -50, "map did not follow drag")
+    trackerFrame.Header.scripts.OnDragStop()
+    TestShift = nil
+    target = 60
+    TestAdvance(0.3)
+    Check(cluster:GetLeft() == 0, "map moved off left screen edge")
+    target = 950
+    TestAdvance(0.3)
+    Check(Minimap:GetCenter() == target, "alignment did not resume away from screen edge")
+    host:Set("alignMinimap", false)
+    Check(cluster:GetLeft() == 600, "minimap was not restored")
+    host:Set("followEditMode", true)
+    host:Set("alignMinimap", true)
+    Check(host:Get("followEditMode") and Minimap:GetCenter() == target, "alignment disabled Follow Edit Mode")
+    target = 780
+    TestAdvance(0.3)
+    Check(Minimap:GetCenter() == target, "minimap missed managed tracker movement")
+    host:Set("enabled", false)
+    Check(cluster:GetLeft() == 600, "disabling tracker left minimap aligned")
+    host:Set("enabled", true)
+    Check(Minimap:GetCenter() == target, "enabling tracker did not align minimap")
+    EventRegistry:TriggerEvent("EditMode.Enter")
+    Check(cluster:GetLeft() == 600, "minimap still aligned in Edit Mode")
+    cluster:SetPointBase("TOPLEFT", UIParent, "TOPLEFT", 500, -75)
+    EventRegistry:TriggerEvent("EditMode.Exit")
+    Check(Minimap:GetCenter() == target and cluster.points[1][5] == -75, "lost Edit Mode height")
+    TestCombat = true
+    host:Set("alignMinimap", false)
+    TestCombat = false
+    TestFire("PLAYER_REGEN_ENABLED")
+    Check(cluster:GetLeft() == 500 and cluster.points[1][5] == -75, "lost new map position")
+    host:Set("alignMinimap", true)
+    cluster:SetPointBase("TOPLEFT", UIParent, "TOPLEFT", 300, -40)
+    host:Set("alignMinimap", false)
+    Check(cluster:GetLeft() == 300, "overwrote a replacement layout")
+    host:Set("followEditMode", false)
+    Minimap:SetParent(originalParent)
+    trackerFrame.GetCenter, Minimap.GetCenter, MinimapCluster = nil, nil, nil
+end
 
 -- Spacing settings reach the modules.
 host:Set("lineSpacing", 9)

@@ -67,6 +67,77 @@ end
 
 function Main:FollowsEditMode() return host:Get("followEditMode") and BlizzardTracker() ~= nil end
 
+-- Move the whole cluster by the distance to the actual map circle, which
+-- sits off-center inside it. Keep Edit Mode's anchors and vertical offsets.
+local mapAnchors = {}
+local mapWatch = CreateFrame("Frame", nil, Frame)
+mapWatch:Hide()
+local function ShouldAlignMinimap()
+    return Main:IsActive() and host:Get("alignMinimap") and not inEditMode
+end
+
+local function AlignMinimap()
+    local cluster = MinimapCluster
+    if not cluster then return end
+    local align = ShouldAlignMinimap()
+    -- A tracker snapped to the map in Edit Mode would chase its own offset.
+    if align and Main:FollowsEditMode() and cluster.IsFrameAnchoredToMe and cluster:IsFrameAnchoredToMe(Frame) then
+        align = false
+    end
+    local shift = 0
+    if align then
+        local target = Frame:GetCenter()
+        local center = Minimap and Minimap:GetCenter()
+        if not (target and center) then return end
+        if cluster.MinimapContainer and Minimap:GetParent() ~= cluster.MinimapContainer then return end
+        local scale = cluster:GetEffectiveScale()
+        shift = (target * Frame:GetEffectiveScale() - center * Minimap:GetEffectiveScale()) / scale
+        local left, right = cluster:GetLeft(), cluster:GetRight()
+        if left and right then
+            local ratio = UIParent:GetEffectiveScale() / scale
+            shift = math.max(UIParent:GetLeft() * ratio - left, math.min(shift, UIParent:GetRight() * ratio - right))
+        end
+        if math.abs(shift) < 0.5 then return end
+    end
+
+    -- Use the native setter so this temporary offset doesn't change Edit
+    -- Mode's snapping. Restore only offsets we still own after layout swaps.
+    local setPoint = cluster.SetPointBase or cluster.SetPoint
+    for i = 1, cluster:GetNumPoints() do
+        local point, relative, anchor, x, y = cluster:GetPoint(i)
+        local saved = mapAnchors[point]
+        if saved and (saved.relative ~= relative or saved.anchor ~= anchor or math.abs(x - saved.applied) > 0.01) then
+            saved = nil
+        end
+        if align then
+            saved = saved or { relative = relative, anchor = anchor, original = x }
+            saved.applied = x + shift
+            mapAnchors[point] = saved
+            setPoint(cluster, point, relative, anchor, saved.applied, y)
+        elseif saved then
+            setPoint(cluster, point, relative, anchor, saved.original, y)
+        end
+    end
+    if not align then wipe(mapAnchors) end
+end
+
+function Main:UpdateMinimap()
+    mapWatch:SetShown(ShouldAlignMinimap())
+    if next(mapAnchors) or mapWatch:IsShown() then
+        T.AfterCombat("alignMinimap", AlignMinimap)
+    end
+end
+
+-- Managed frames can move after a layout event. Follow immediately during
+-- a drag and check occasionally while the tracker is at rest.
+local elapsed = 0
+mapWatch:SetScript("OnUpdate", function(_, delta)
+    elapsed = elapsed + delta
+    if not Frame.dragging and elapsed < 0.2 then return end
+    elapsed = 0
+    if not InCombatLockdown() then AlignMinimap() end
+end)
+
 local function EditModeSetting(setting)
     local blizzard = BlizzardTracker()
     if not (blizzard and blizzard.GetSettingValue and Enum.EditModeObjectiveTrackerSetting) then return end
@@ -125,16 +196,12 @@ function Main:UpdateHeight()
             local top, bottom = Frame:GetTop(), column and column:GetBottom()
             if top and bottom then
                 local scale = column:GetEffectiveScale() / Frame:GetEffectiveScale()
-                Frame:SetHeight(math.max(20, top - bottom * scale))
+                Frame:FitHeight(top - bottom * scale)
                 return
             end
         end
-        local height = 0
-        Frame:ForEachModule(function(module)
-            if module.mustFit then height = height + module:GetContentsHeight() end
-        end)
         local blizzardHeight = (EditModeSetting("Height") or blizzard.editModeHeight or 800) / Frame:GetScale()
-        Frame:SetHeight(math.max(blizzardHeight, height))
+        Frame:FitHeight(blizzardHeight)
         return
     end
     Frame:UpdateOwnHeight()
@@ -161,6 +228,7 @@ function Main:ApplyScale()
     if host:IsReady() then
         self:ApplyPlacement()
         Frame:Update()
+        self:UpdateMinimap()
         T.ItemButtons:PlaceNow()
     end
 end
@@ -205,6 +273,7 @@ function Main:Refresh()
     else
         Frame:Hide()
     end
+    self:UpdateMinimap()
     T.ItemButtons:Refresh()
 end
 
@@ -253,15 +322,7 @@ host:OnSettingChanged(function(key)
     elseif key == "locked" then
         Main:ApplyLock()
     elseif key == "alignMinimap" then
-        -- Centering places it ourselves, so it stops following Edit Mode here.
-        if host:Get("alignMinimap") and host:Get("followEditMode") then
-            Frame:SavePosition()
-            host:Set("followEditMode", false)
-        elseif not host:Get("alignMinimap") and Frame:GetRight() then
-            -- Turned off: stay where it is, free to drag any way again.
-            Frame:SavePosition()
-        end
-        Main:Refresh()
+        Main:UpdateMinimap()
     elseif key == "trackerScale" then
         Main:ApplyScale()
     elseif key == "lineSpacing" or key == "questSpacing" then

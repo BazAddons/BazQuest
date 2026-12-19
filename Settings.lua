@@ -35,8 +35,8 @@ Add("position", "locked", "Lock position", "toggle", true, {
     set = function(_, value) host:SetTrackerLocked(value) end,
     disabled = Off,
 })
-Add("position", "alignMinimap", "Center under the minimap", "toggle", false, {
-    desc = "Keeps the tracker's middle lined up with the middle of the minimap, so dragging it only moves it up and down. It follows the minimap if you move that in Edit Mode. Turning this on stops following Edit Mode for the tracker itself.",
+Add("position", "alignMinimap", "Center minimap over tracker", "toggle", false, {
+    desc = "The minimap follows the tracker left and right and stays at its current height. Untick to put the minimap back.",
     disabled = Off,
 })
 Button("position", "resetPosition", "Reset position", function()
@@ -46,7 +46,7 @@ end, { desc = "Puts the tracker back where the game's tracker sits, following Ed
 Add("position", "height", "Height", "slider", 0, {
     live = true,
     min = 0, max = 1200, step = 10,
-    desc = "How tall the tracker may grow. 0 reaches down to the bottom of the screen.",
+    desc = "Maximum tracker height. Set it to 0 to use the space down to the bottom of the screen. Use the mouse wheel to scroll one quest at a time.",
     disabled = function() return Off() or FollowingEditMode() end,
 })
 

@@ -232,6 +232,7 @@ end
 
 function ZoneHeader:SetZone(name, collapsed, count, isCurrent)
     self.zoneName, self.isCurrent = name, isCurrent
+    self.keepWithNext = not collapsed
     local text = collapsed and ("%s |cff808080(%d)|r"):format(name, count) or name
     self.height = self:SetStringText(self.HeaderText, text, false, T.COLOR.HeaderHighlight)
     local button = self.ToggleButton

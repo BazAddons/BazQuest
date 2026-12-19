@@ -1,9 +1,11 @@
 # BazQuest
 
-## 008
+## 009
 
-- Open the Quest Journal from the gold book on the tracker or from Map & Quest Log. Shift-click a tracked quest to jump straight to its details.
-- Browse quest chains, check objectives and follow linked quests. Click Start or Turn In to set a waypoint when coordinates are available.
-- Right-click the tracker title bar for quick settings. Right-click Quest Details to return to your list.
+- Long quest lists now scroll one quest at a time. Use the mouse wheel or drag the scrollbar. Hold Shift and scroll to jump to the top or bottom.
+- Set Height to 0 to use the space down to the bottom of your screen. The scrollbar only appears when you need it, and folding every section hides the background.
+- Want your minimap lined up with the tracker? Turn on **Center minimap over tracker**. The map follows the tracker left and right and keeps its own height.
+- The journal and collapse buttons stay on screen even if you tuck the edge of the tracker off to the right.
+- If QuestieDB is missing or disabled, BazQuest now lets you know at login. You can dismiss the reminder for good and keep using the tracker.
 
 The Quest Journal and quest chain details require [QuestieDB](https://www.curseforge.com/wow/addons/questiedb). The standalone database is enough.

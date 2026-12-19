@@ -15,7 +15,7 @@ for file in sorted(ROOT.rglob("*.lua")):
     assert ok, error
 
 # Independent logins keep the protected-button tests out of the journal fixture.
-for suite in (("smoke", "journal"), ("item_button",)):
+for suite in (("smoke", "journal"), ("item_button",), ("scroll",), ("missing_db",), ("dismissed_db",)):
     lua = LuaRuntime(unpack_returned_tuples=True)
     run = lua.eval("""function(code, name, private)
         local f = assert(loadstring(code, name))

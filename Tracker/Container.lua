@@ -2,23 +2,55 @@
 ---------------------------------------------------------------------------
 -- BazQuest: the tracker frame
 --
--- The container holds the "All Objectives" header, the translucent
--- background and the modules stacked beneath it. Each update hands the
--- modules the room left, top to bottom, in their fixed order.
+-- All Objectives stays fixed. The sections below it share a clipped
+-- viewport, so long lists can scroll without rebuilding quest blocks.
 ---------------------------------------------------------------------------
 local host = BazQuest
 local T = host.Tracker
 
 local BASE_TOP_PADDING = 38
+local MIN_TRACKER_HEIGHT = BASE_TOP_PADDING + 52
 
 -- The background runs the same distance past each side of the tracker, and
 -- the header bars are stretched to just past it (Templates.lua). The game's
 -- runs 30 past on the left and 5 on the right, which never lined up.
 local BACKGROUND_LEFT, BACKGROUND_RIGHT = -T.HEADER_BACKGROUND_SIDE, T.HEADER_BACKGROUND_SIDE
 local LINE_ABOVE_HEADER_BOTTOM = 2
+local PRIMARY_LINE_ABOVE_BOTTOM = 3
+local VIEWPORT_SIDE = T.HEADER_BACKGROUND_SIDE + 3 -- include the header end caps
+local BAR_INSET = 5
 
 T.ContainerMixin = {}
 local Container = T.ContainerMixin
+
+-- Use the journal's native art and button states, without the steppers
+-- or the empty space the template reserves for them.
+local function CreateScrollBar(owner)
+    local bar = CreateFrame("EventFrame", nil, owner, "MinimalScrollBar")
+    bar:Hide()
+    bar:GetBackStepper():Hide()
+    bar:GetForwardStepper():Hide()
+    local track = bar:GetTrack()
+    track:ClearAllPoints()
+    track:SetAllPoints(bar)
+    bar:EnableMouseWheel(true)
+    bar:SetScript("OnMouseWheel", function(_, delta) owner:ScrollByWheel(delta) end)
+    bar:RegisterCallback("OnScroll", function(self, fraction)
+        if bar.syncing then return end
+        self:ScrollTo(1 + math.floor(fraction * (self.lastScrollIndex - 1) + 0.5))
+    end, owner)
+    return bar
+end
+
+-- Blizzard fires OnScroll for programmatic changes as well as drags.
+local function SyncScrollBar(self)
+    local bar = self.scrollBar
+    local fraction = (self.scrollIndex - 1) / (self.lastScrollIndex - 1)
+    if bar:GetScrollPercentage() == fraction then return end
+    bar.syncing = true
+    bar:SetScrollPercentage(fraction, true)
+    bar.syncing = false
+end
 
 function Container:Init()
     self.modules = {}
@@ -28,6 +60,13 @@ function Container:Init()
     self.moduleSpacing = 10
     self.isCollapsed = false
     self.needsSorting = false
+    self.scrollIndex, self.lastScrollIndex, self.scrollStops = 1, 1, {}
+    self.viewport = CreateFrame("Frame", nil, self)
+    self.viewport:SetClipsChildren(true)
+    self.viewport:SetWidth(self:GetWidth() + 2 * VIEWPORT_SIDE)
+    self.content = CreateFrame("Frame", nil, self.viewport)
+    self.content:SetWidth(self:GetWidth())
+    self.scrollBar = CreateScrollBar(self)
     -- Dirty updates run once, on the next frame. The driver is not a child
     -- of the tracker, so it still runs while the tracker is hidden.
     local driver = CreateFrame("Frame", nil, UIParent)
@@ -48,7 +87,155 @@ function Container:AddTopPaddingProvider(provider)
 end
 
 function Container:GetAvailableHeight()
-    return self:GetHeight() - self.topModulePadding
+    return math.max(0, self:GetHeight() - self.topModulePadding)
+end
+
+-- A stop is a boundary between whole quests. Keep a section or expanded
+-- zone heading with its first quest when both fit in the viewport.
+function Container:AddScrollRow(bottom, keepWithNext)
+    local stops = self.scrollStops
+    local n = #stops
+    if self.keepWithNext and bottom - stops[n - 1] <= self:GetAvailableHeight() then
+        n = n - 1
+    end
+    stops[n + 1] = bottom
+    self.keepWithNext = keepWithNext
+end
+
+-- A single quest may be taller than the entire viewport. Only then
+-- break it into chunks, preferring the gaps between objective lines.
+local function SplitTallQuest(self, block, top, bottom)
+    local cuts = {}
+    local function Lines(text, y, height)
+        local count = math.max(1, text:GetNumLines() or 1)
+        local step = (height + T.WRAP_SPACING) / count
+        for i = 1, count do
+            cuts[#cuts + 1] = y + step * i - T.WRAP_SPACING
+        end
+    end
+    if block.HeaderText then Lines(block.HeaderText, top, block.HeaderText:GetHeight()) end
+    for _, line in pairs(block.usedLines) do
+        if line.layoutTop then Lines(line.Text, top + line.layoutTop, line:GetHeight()) end
+    end
+    table.sort(cuts)
+    local room = self:GetAvailableHeight()
+    local stops = self.scrollStops
+    local start = stops[#stops]
+    -- Include the heading on the first page if we can fit text under it.
+    if self.keepWithNext and cuts[1] and cuts[1] <= stops[#stops - 1] + room then
+        start = stops[#stops - 1]
+    end
+    local index = 1
+    while bottom - start > room do
+        local cut
+        while cuts[index] and cuts[index] <= start + room do
+            cut = cuts[index]
+            index = index + 1
+        end
+        -- Fixed artwork or a viewport too short for even one line.
+        start = cut and cut > start and cut or start + room
+        self:AddScrollRow(start)
+    end
+end
+
+function Container:MeasureSection(module, y)
+    local block = module.firstBlock
+    local headerEnd = y + module.headerHeight
+    local gap = block and math.min(5, -module.fromHeaderOffsetY / 2) or 0
+    self:AddScrollRow(headerEnd + gap, block ~= nil)
+    while block do
+        local top = y + block.layoutTop
+        local nextBlock = block.nextBlock
+        local padding = nextBlock and math.min(6, -module.fromBlockOffsetY / 2) or 0
+        local bottom = top + block.height
+        local room = self:GetAvailableHeight()
+        if bottom - self.scrollStops[#self.scrollStops] > room then
+            SplitTallQuest(self, block, top, bottom)
+        end
+        -- Trailing space alone must never create an extra scroll step.
+        local stops = self.scrollStops
+        local limit = stops[#stops] + room
+        if self.keepWithNext and bottom <= stops[#stops - 1] + room then
+            limit = stops[#stops - 1] + room
+        end
+        self:AddScrollRow(math.min(bottom + padding, limit), block.keepWithNext and nextBlock ~= nil)
+        block = nextBlock
+    end
+end
+
+function Container:ShowScrollPage(index)
+    local stops, room = self.scrollStops, self:GetAvailableHeight()
+    self.scrollIndex = math.max(1, math.min(index, self.lastScrollIndex))
+    local offset = stops[self.scrollIndex]
+    local last = self.scrollIndex
+    while stops[last + 1] and stops[last + 1] - offset <= room do last = last + 1 end
+    local visible = stops[last] - offset
+    if last == #stops then visible = math.min(room, visible + self.bottomModulePadding) end
+    self.viewport:SetHeight(math.max(1, visible))
+    self.content:ClearAllPoints()
+    self.content:SetPoint("TOP", self.viewport, "TOP", 0, offset)
+    -- Only clip the rows. Keep the background and scrollbar steady
+    -- when a taller quest leaves some unused space at the bottom.
+    -- Once the section header scrolls away, tuck the top edge under the
+    -- All Objectives rule. Keep the gap below that rule for the text only.
+    local inset = offset == 0 and self.backgroundInset
+        or (self.Header:GetHeight() - PRIMARY_LINE_ABOVE_BOTTOM - BASE_TOP_PADDING)
+    self.NineSlice:ClearAllPoints()
+    self.NineSlice:SetPoint("TOPLEFT", self, "TOPLEFT", BACKGROUND_LEFT, -self.topModulePadding - inset)
+    self.NineSlice:SetPoint("TOPRIGHT", self, "TOPRIGHT", BACKGROUND_RIGHT, -self.topModulePadding - inset)
+    self.NineSlice:SetHeight(math.max(1, (self.lastScrollIndex > 1 and room or visible) - inset))
+end
+
+function Container:FitContents(height, hasBlocks)
+    local room, stops = self:GetAvailableHeight(), self.scrollStops
+    local shown = height > 0 and room > 0 and not self.isCollapsed
+    self.viewport:ClearAllPoints()
+    self.viewport:SetPoint("TOP", self, "TOP", 0, -self.topModulePadding)
+    self.content:SetHeight(math.max(1, height))
+    self.viewport:SetShown(shown)
+    -- Collapsed sections still need clickable headers, but no backdrop.
+    self.NineSlice:SetShown(shown and hasBlocks)
+    local last = 1
+    if shown then
+        while last < #stops - 1 and stops[#stops] - stops[last] > room do last = last + 1 end
+    end
+    self.lastScrollIndex = last
+    self:ShowScrollPage(self.scrollIndex)
+    local bar = self.scrollBar
+    -- Start below the first section's divider and keep the track stationary
+    -- as the header scrolls away. Tiny trackers can still use the wheel.
+    local top = self.backgroundInset + BAR_INSET
+    local length = room - top - BAR_INSET
+    local showBar = last > 1 and length > bar.minThumbExtent
+    if showBar then
+        bar:ClearAllPoints()
+        bar:SetPoint("TOPRIGHT", self, "TOPRIGHT", BACKGROUND_RIGHT - 6, -self.topModulePadding - top)
+        bar:SetHeight(length)
+        -- Leave enough travel to drag even when only one quest overflows.
+        bar:SetVisibleExtentPercentage(math.min(1 - 12 / length, room / height))
+        bar:SetPanExtentPercentage(1 / (last - 1))
+        SyncScrollBar(self)
+    end
+    bar:SetShown(showBar)
+    self.viewport:EnableMouseWheel(last > 1)
+    self:EnableMouseWheel(last > 1)
+end
+
+function Container:ScrollTo(index)
+    if self.lastScrollIndex <= 1 then return end
+    index = math.max(1, math.min(index, self.lastScrollIndex))
+    if index ~= self.scrollIndex and not T.ItemButtons:ScrollLocked() then
+        self:ShowScrollPage(index)
+        T.ItemButtons:PlaceNow()
+    end
+    -- A locked quest item can veto a drag. Keep the thumb on the actual row.
+    SyncScrollBar(self)
+end
+
+function Container:ScrollByWheel(delta)
+    local index = self.scrollIndex + (delta > 0 and -1 or 1)
+    if IsShiftKeyDown() then index = delta > 0 and 1 or self.lastScrollIndex end
+    self:ScrollTo(index)
 end
 
 function Container:UpdateTopPadding()
@@ -80,60 +267,33 @@ function Container:Update(dirtyUpdate)
     end
     self:UpdateHeight()
     local previous, first
-    local availableHeight = self:GetAvailableHeight()
     self:UpdateTopPadding()
-
-    -- Modules with priority take their room first, whatever their order.
+    wipe(self.scrollStops)
+    self.scrollStops[1] = 0
+    self.keepWithNext = false
+    local height, hasBlocks = 0, false
     for _, module in ipairs(self.modules) do
-        if module.hasDisplayPriority then
-            local used, truncated = module:Update(availableHeight, dirtyUpdate)
-            if truncated then
-                availableHeight = 0
-            elseif used > 0 then
-                availableHeight = availableHeight - used
-            end
-        end
-    end
-
-    for _, module in ipairs(self.modules) do
-        if not module.hasDisplayPriority then module:Update(availableHeight, dirtyUpdate) end
-        local used = module:GetContentsHeight()
+        -- Limit the viewport, never the number of quests a section builds.
+        local used = module:Update(math.huge, dirtyUpdate)
         if used > 0 then
-            if not module.hasDisplayPriority then availableHeight = availableHeight - used end
+            hasBlocks = hasBlocks or module.firstBlock ~= nil
             module:ClearAllPoints()
             if previous then
                 module:SetPoint("TOP", previous, "BOTTOM", 0, -self.moduleSpacing)
+                height = height + self.moduleSpacing
             else
-                module:SetPoint("TOP", 0, -self.topModulePadding)
+                module:SetPoint("TOP", self.content, "TOP")
             end
-            module:SetPoint("LEFT", self, "LEFT", module.leftMargin, 0)
+            module:SetPoint("LEFT", self.content, "LEFT", module.leftMargin, 0)
+            if self:GetAvailableHeight() > 0 then self:MeasureSection(module, height) end
+            height = height + used + module.bottomSpacing
             first = first or module
             previous = module
         end
-        if module:IsTruncated() then availableHeight = 0 end
     end
-
-    -- A collapsed tracker's sections are hidden but keep their height, so
-    -- the background goes with them, leaving the header alone.
-    if previous and not self.isCollapsed then
-        -- The background starts at the line under the first section's
-        -- header. That line is 2 to 5 above the header frame's bottom in the art;
-        -- starting at 2 keeps the background from showing above it.
-        local top = first and first.Header and first.Header:IsShown() and first.Header
-        self.NineSlice:ClearAllPoints()
-        if top then
-            self.NineSlice:SetPoint("TOP", top, "BOTTOM", 0, LINE_ABOVE_HEADER_BOTTOM)
-            self.NineSlice:SetPoint("LEFT", self, "LEFT", BACKGROUND_LEFT, 0)
-            self.NineSlice:SetPoint("RIGHT", self, "RIGHT", BACKGROUND_RIGHT, 0)
-        else
-            self.NineSlice:SetPoint("TOPLEFT", BACKGROUND_LEFT, 0)
-            self.NineSlice:SetPoint("TOPRIGHT", BACKGROUND_RIGHT, 0)
-        end
-        self.NineSlice:SetPoint("BOTTOM", previous, "BOTTOM", 0, -self.bottomModulePadding)
-        self.NineSlice:Show()
-    else
-        self.NineSlice:Hide()
-    end
+    -- The background starts at the line under the first section header.
+    self.backgroundInset = first and first.headerHeight - LINE_ABOVE_HEADER_BOTTOM or 0
+    self:FitContents(previous and height + self.bottomModulePadding or 0, hasBlocks)
     -- The header always shows while there are modules; it is the handle
     -- that brings a collapsed tracker back.
     self:SetShown(previous ~= nil or self.isCollapsed or self.alwaysShowHeader)
@@ -145,6 +305,7 @@ function Container:UpdateHeaderPosition()
     local y = 0
     for provider in pairs(self.topPaddingProviders) do y = y - provider:GetTopPadding() end
     self.Header:SetPoint("TOPLEFT", self, "TOPLEFT", 0, y)
+    T:PositionHeaderButtons(self)
 end
 
 function Container:AddModule(module)
@@ -211,54 +372,28 @@ end
 -- Size and position
 ---------------------------------------------------------------------------
 
--- With no fixed height the tracker reaches down to the bottom of the
--- screen, like the game's tracker in its default place.
-function Container:UpdateHeight()
-    local fixed = tonumber(host:Get("height")) or 0
-    if fixed > 0 then
-        self:SetHeight(fixed / self:GetScale())
-        return
-    end
+-- Use the same screen limit for manual placement and Edit Mode. Leave
+-- room for a usable row even if the slider is set below the header height.
+function Container:FitHeight(limit)
     local top = self:GetTop()
+    local height = limit
     if top then
         local bottom = (UIParent:GetBottom() or 0) * UIParent:GetEffectiveScale() / self:GetEffectiveScale()
-        self:SetHeight(math.max(20, top - bottom - (tonumber(host:Get("bottomMargin")) or 0)))
+        local room = top - bottom - (tonumber(host:Get("bottomMargin")) or 0)
+        height = math.min(height or room, room)
     end
+    if height then self:SetHeight(math.max(MIN_TRACKER_HEIGHT, height)) end
 end
 
--- The minimap's horizontal center, in UIParent units.
-local function MinimapCenterX()
-    local x = Minimap and Minimap:GetCenter()
-    if not x then return nil end
-    return x * Minimap:GetEffectiveScale() / UIParent:GetEffectiveScale()
-end
-
-function Container:IsAlignedToMinimap()
-    return host:Get("alignMinimap") and MinimapCenterX() ~= nil
-end
-
--- Centered under the minimap, its top edge at `top` (UIParent units).
-function Container:PlaceAligned(top)
-    local scale = self:GetScale()
-    local right = MinimapCenterX() + self:GetWidth() * scale / 2
-    self:ClearAllPoints()
-    self:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", right / scale, top / scale)
+function Container:UpdateHeight()
+    local fixed = tonumber(host:Get("height")) or 0
+    self:FitHeight(fixed > 0 and fixed / self:GetScale() or nil)
 end
 
 function Container:ApplyPosition()
     -- Saved in UIParent units; offsets are in the tracker's own (scaled) units.
     local position = host:Get("position")
     local scale = self:GetScale()
-    if self:IsAlignedToMinimap() then
-        local top = type(position) == "table" and position.y
-        if not top then
-            local currentTop = self:GetTop()
-            top = currentTop and currentTop * scale or (UIParent:GetHeight() - 225)
-        end
-        self:PlaceAligned(top)
-        self:UpdateHeight()
-        return
-    end
     self:ClearAllPoints()
     if type(position) == "table" and position.x and position.y then
         self:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", position.x / scale, position.y / scale)
@@ -318,6 +453,9 @@ local header = T:Create("BazQuestContainerHeader", frame)
 header:SetPoint("TOPLEFT")
 header.Text:SetText(TRACKER_ALL_OBJECTIVES or "All Objectives")
 frame.Header = header
+local function OnWheel(_, delta) frame:ScrollByWheel(delta) end
+frame.viewport:SetScript("OnMouseWheel", OnWheel)
+frame:SetScript("OnMouseWheel", OnWheel)
 
 -- While unlocked, the header drags the tracker and a gold outline shows.
 local overlay = CreateFrame("Frame", nil, header)
@@ -349,38 +487,24 @@ header:SetScript("OnDragStart", function()
     -- Only the header has to stay on screen while dragging; the rest of the
     -- tracker reaches to the bottom and would otherwise stop it moving down.
     frame:SetClampRectInsets(0, 0, 0, math.max(0, frame:GetHeight() - header:GetHeight()))
-    if frame:IsAlignedToMinimap() then
-        -- Centered under the minimap: up and down only, moved by hand.
-        local uiScale = UIParent:GetEffectiveScale()
-        local _, cursorY = GetCursorPosition()
-        frame.verticalDrag = { cursor = cursorY / uiScale, top = frame:GetTop() * frame:GetScale() }
-        return
-    end
     frame:StartMoving()
 end)
 header:SetScript("OnDragStop", function()
     if not frame.dragging then return end
     frame.dragging = nil
-    frame.verticalDrag = nil
     frame:StopMovingOrSizing()
     frame.dragFollower:Hide()
     frame:SavePosition() -- also refits the height to the new place
     frame:Update()
     frame:SetClampRectInsets(0, 0, 0, 0)
+    T:PositionHeaderButtons(frame)
+    T.Main:UpdateMinimap()
     T.ItemButtons:PlaceNow()
 end)
 local follower = CreateFrame("Frame", nil, frame)
 follower:Hide()
 follower:SetScript("OnUpdate", function()
-    local drag = frame.verticalDrag
-    if drag then
-        local _, cursorY = GetCursorPosition()
-        local top = drag.top + cursorY / UIParent:GetEffectiveScale() - drag.cursor
-        -- Keep the header on screen.
-        local headerHeight = header:GetHeight() * frame:GetScale()
-        top = math.max(headerHeight, math.min(UIParent:GetHeight(), top))
-        frame:PlaceAligned(top)
-    end
+    T:PositionHeaderButtons(frame)
     T.ItemButtons:PlaceNow()
 end)
 frame.dragFollower = follower
@@ -389,25 +513,5 @@ header:RegisterForDrag("LeftButton")
 
 frame:SetScript("OnSizeChanged", function(self) self:MarkDirty() end)
 frame:SetScript("OnShow", function(self) self:UpdateHeight() end)
-
--- Centered under the minimap: re-center whenever the minimap moves
--- (Edit Mode, another addon, a UI scale change). Checked a few times a
--- second; only the horizontal center matters.
-local minimapWatch, lastMinimapX, sinceCheck = CreateFrame("Frame", nil, UIParent), nil, 0
-minimapWatch:SetScript("OnUpdate", function(_, delta)
-    sinceCheck = sinceCheck + delta
-    if sinceCheck < 0.2 then return end
-    sinceCheck = 0
-    if not (frame:IsShown() and frame:IsAlignedToMinimap()) or frame.dragging then
-        lastMinimapX = nil
-        return
-    end
-    local x = MinimapCenterX()
-    if lastMinimapX and math.abs(x - lastMinimapX) > 0.5 then
-        frame:ApplyPosition()
-        T.ItemButtons:Refresh()
-    end
-    lastMinimapX = x
-end)
 
 T.Frame = frame

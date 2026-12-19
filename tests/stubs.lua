@@ -114,9 +114,26 @@ function Object:CreateAnimation(kind) local a = New(kind or "Animation", self); 
 function Object:GetRegions() end
 function Object:GetChildren() end
 
-function CreateFrame(kind, name, parent)
+function CreateFrame(kind, name, parent, template)
     local frame = New(kind or "Frame", parent)
     frame.name = name
+    if template == "MinimalScrollBar" then
+        frame.minThumbExtent = 23
+        frame.Back, frame.Forward, frame.Track = New("Button", frame), New("Button", frame), New("Frame", frame)
+        function frame:GetBackStepper() return self.Back end
+        function frame:GetForwardStepper() return self.Forward end
+        function frame:GetTrack() return self.Track end
+        function frame.Track:SetAllPoints(target) self.allPoints = target end
+        function frame:RegisterCallback(event, callback, owner)
+            if event == "OnScroll" then self.callback, self.owner = callback, owner end
+        end
+        function frame:SetVisibleExtentPercentage(value) self.extent = value end
+        function frame:GetScrollPercentage() return self.fraction or 0 end
+        function frame:SetScrollPercentage(value)
+            self.fraction = value
+            if self.callback then self.callback(self.owner, value) end
+        end
+    end
     if name then _G[name] = frame end
     frames[#frames + 1] = frame
     return frame
@@ -132,6 +149,11 @@ UIParent = CreateFrame("Frame", "UIParent")
 UIParent.w, UIParent.h = 1920, 1080
 Minimap = CreateFrame("Frame", "Minimap")
 GameTooltip = CreateFrame("GameTooltip", "GameTooltip")
+StaticPopupDialogs = {}
+TestPopups = {}
+function StaticPopup_Show(key)
+    TestPopups[#TestPopups + 1] = assert(StaticPopupDialogs[key])
+end
 GameFontNormal, GameFontHighlightSmall = CreateFont("GameFontNormal"), CreateFont("GameFontHighlightSmall")
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 
