@@ -328,10 +328,10 @@ outline:SetAllPoints()
 outline:SetColorTexture(1, 0.82, 0, 0.18)
 local hint = overlay:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 hint:SetPoint("BOTTOM", overlay, "TOP", 0, 2)
-hint:SetText("Drag to move - right-click to lock")
+hint:SetText("Drag to move - right-click for settings")
 frame.MoveOverlay = overlay
-header:SetScript("OnMouseUp", function(_, button)
-    if button == "RightButton" and not frame.locked then host:SetTrackerLocked(true) end
+header:SetScript("OnMouseUp", function(self, button)
+    if button == "RightButton" then T:OpenHeaderMenu(self) end
 end)
 header:SetMovable(true)
 -- The tracker reaches down to the screen's bottom, so keeping all of it on

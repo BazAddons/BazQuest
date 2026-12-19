@@ -1,12 +1,6 @@
 -- SPDX-License-Identifier: MIT
 ---------------------------------------------------------------------------
--- BazQuest: the tracker header's menu button
---
--- The button left of the minimize button opens the tracker's menu: the
--- Quest Journal, the quest switches you'd flip while playing,
--- BazGPS's compass line and arrow when BazGPS is installed, and a way to
--- the rest of the settings.
----------------------------------------------------------------------------
+-- BazQuest: right-click the tracker title bar for quick settings.
 local host = BazQuest
 local T = host.Tracker
 
@@ -58,11 +52,6 @@ local function Choices(root, key, label)
 end
 
 local function BuildMenu(_, root)
-    if host.Journal then
-        root:CreateButton("Quest Journal", function() host.Journal:Toggle() end)
-        root:CreateDivider()
-    end
-
     root:CreateTitle("Quests")
     Choices(root, "questFilter")
     Choices(root, "questSort")
@@ -92,46 +81,59 @@ local function BuildMenu(_, root)
     root:CreateButton("BazQuest settings...", function() host:ShowOptions() end)
 end
 
--- The menu opens off the button, toward the middle of the screen, so it
--- never runs off an edge wherever the tracker sits.
-local function OpenMenu(button)
-    if not (Menu and Menu.GetManager and AnchorUtil and MenuUtil.CreateRootMenuDescription) then
-        return MenuUtil.CreateContextMenu(button, BuildMenu)
+function T:OpenHeaderMenu(header)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+    GameTooltip:Hide()
+    local x, y = header:GetCenter()
+    if not (x and y and Menu and Menu.GetManager and Menu.PopulateDescription
+        and MenuVariants and AnchorUtil and MenuUtil.CreateRootMenuDescription) then
+        return MenuUtil.CreateContextMenu(header, BuildMenu)
     end
+
+    -- Anchor to the title bar and grow inward, even at a custom tracker scale.
+    local scale = header:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local right = x * scale > UIParent:GetWidth() / 2
+    local below = y * scale > UIParent:GetHeight() / 2
+    local side = right and "RIGHT" or "LEFT"
+    local point = (below and "TOP" or "BOTTOM") .. side
+    local relative = (below and "BOTTOM" or "TOP") .. side
+    local anchor = AnchorUtil.CreateAnchor(point, header, relative, right and -8 or 8, below and -4 or 4)
     local description = MenuUtil.CreateRootMenuDescription(MenuVariants.GetDefaultContextMenuMixin())
-    Menu.PopulateDescription(BuildMenu, button, description)
-    local x, y = button:GetCenter()
-    local width, height = UIParent:GetSize()
-    local scale = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local right = x and x * scale > width / 2
-    local below = not y or y * scale > height / 2
-    local point = (below and "TOP" or "BOTTOM") .. (right and "RIGHT" or "LEFT")
-    local relative = (below and "BOTTOM" or "TOP") .. (right and "RIGHT" or "LEFT")
-    local anchor = AnchorUtil.CreateAnchor(point, button, relative, 0, below and -2 or 2)
-    Menu.GetManager():OpenMenu(button, description, anchor)
+    Menu.PopulateDescription(BuildMenu, header, description)
+    self.PlaySound(self.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON"))
+    Menu.GetManager():OpenMenu(header, description, anchor)
 end
 
-local function Setup()
-    local header = T.Frame and T.Frame.Header
-    local button = header and header.FilterButton
-    if not button or not MenuUtil then return end
-    button:Show()
-    button:SetScript("OnClick", function(self)
-        GameTooltip:Hide()
-        T.PlaySound(T.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON"))
-        OpenMenu(self)
-    end)
+-- The 36x38 artwork sits in the top left of a 64x64 game texture.
+local function BookTexture(button, suffix)
+    local texture = button:CreateTexture(nil, "ARTWORK")
+    texture:SetTexture("Interface\\AddOns\\BazQuest\\Skin\\Assets\\Journal" .. suffix .. ".tga")
+    texture:SetTexCoord(0, 36 / 64, 0, 38 / 64)
+    texture:SetAllPoints(button)
+    return texture
+end
+
+function T:SetupJournalButton()
+    local header = self.Frame and self.Frame.Header
+    if not header or header.journalButton or not host.Journal or not host.Journal:Available() then return end
+
+    local button = CreateFrame("Button", nil, header)
+    header.journalButton = button
+    button:SetSize(18, 19)
+    button:SetPoint("RIGHT", header.MinimizeButton, "LEFT", -2, 0)
+    button:SetNormalTexture(BookTexture(button, ""))
+    button:SetPushedTexture(BookTexture(button, "-pressed"))
+    button:SetHighlightAtlas("ui-questtrackerbutton-red-highlight", "ADD")
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText("BazQuest", 1, 1, 1)
-        GameTooltip:AddLine(host.Journal and "Quest Journal and quick settings" or "Quick settings")
+        GameTooltip:SetText("Quest Journal")
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    button:SetScript("OnClick", function()
+        GameTooltip:Hide()
+        host.Journal:Toggle()
+    end)
 end
 
--- BazGPS may load after BazQuest, so look again once everything is in.
-local events = CreateFrame("Frame")
-events:RegisterEvent("PLAYER_LOGIN")
-events:SetScript("OnEvent", Setup)
-Setup()
+host:OnInitialize(function() T:SetupJournalButton() end)

@@ -227,6 +227,58 @@ local function Read(lib, id, player)
 end
 Journal.Read = Read
 
+-- Keep links in both directions. Some records only name their prerequisite,
+-- while others only name the follow-up. Build the index in the existing slices.
+local function Link(before, after, from, to)
+    if not from or not to or from <= 0 or to <= 0 or from == to then return end
+    before[to] = before[to] or {}
+    after[from] = after[from] or {}
+    before[to][from], after[from][to] = true, true
+end
+
+local function IndexLinks(Q, id, before, after)
+    if Q.nextQuestInChain then Link(before, after, id, Q.nextQuestInChain(id)) end
+    for _, parent in ipairs(Q.preQuestSingle and Q.preQuestSingle(id) or {}) do
+        Link(before, after, parent, id)
+    end
+    for _, parent in ipairs(Q.preQuestGroup and Q.preQuestGroup(id) or {}) do
+        Link(before, after, parent, id)
+    end
+    for _, child in ipairs(Q.childQuests and Q.childQuests(id) or {}) do
+        Link(before, after, id, child)
+    end
+end
+
+-- Follow a single path in each direction. At a fork, offer the immediate
+-- links together so parallel quests never look like consecutive steps.
+function Journal:Chain(quest)
+    local seen = { [quest.id] = true }
+    local chain = { quest }
+    local function Walk(edges, backwards)
+        local current = quest
+        while edges and edges[current.id] do
+            local choices = {}
+            for id in pairs(edges[current.id]) do
+                if self.byID[id] and not seen[id] then
+                    choices[#choices + 1] = self.byID[id]
+                    seen[id] = true
+                end
+            end
+            if #choices == 0 then return end
+            if #choices > 1 then
+                table.sort(choices, function(a, b) return a.id < b.id end)
+                return choices
+            end
+            current = choices[1]
+            if backwards then table.insert(chain, 1, current)
+            else chain[#chain + 1] = current end
+        end
+    end
+    local earlier = Walk(self.before, true)
+    local later = Walk(self.after, false)
+    return chain, earlier, later
+end
+
 function Journal:Build(onProgress, onDone)
     local lib = QuestieDB()
     if not lib then return false end
@@ -242,6 +294,7 @@ function Journal:Build(onProgress, onDone)
     local ids = lib.Quest.GetAllIds()
     local player = Player()
     local quests, zones, byID = {}, {}, {}
+    local before, after = {}, {}
     local index, total, SLICE = 0, #ids, 300
 
     local function Step()
@@ -251,6 +304,7 @@ function Journal:Build(onProgress, onDone)
             if ok and quest then
                 quests[#quests + 1] = quest
                 byID[quest.id] = quest
+                pcall(IndexLinks, lib.Quest, quest.id, before, after)
                 local zone = zones[quest.zone]
                 if not zone then
                     local name, group, class = ZoneInfo(quest.zone)
@@ -273,6 +327,7 @@ function Journal:Build(onProgress, onDone)
             end)
         end
         self.quests, self.zones, self.byID = quests, zones, byID
+        self.before, self.after = before, after
         self.building, self.ready = false, true
         self:Refresh()
         local done = self.onDone
@@ -329,13 +384,13 @@ function Journal:Refresh()
 end
 
 ---------------------------------------------------------------------------
--- Where a quest starts: its first quest giver with a known spot.
+-- Look up the requested end of a quest.
 ---------------------------------------------------------------------------
 
-function Journal:Starter(quest)
+function Journal:Starter(quest, turnIn)
     local lib = QuestieDB()
     if not lib then return nil end
-    local ok, startedBy = pcall(lib.Quest.startedBy, quest.id)
+    local ok, startedBy = pcall(lib.Quest[turnIn and "finishedBy" or "startedBy"], quest.id)
     if not ok or type(startedBy) ~= "table" then return nil end
     local a = Areas()
     for kind, entity in ipairs({ lib.Npc, lib.Object }) do
@@ -358,10 +413,9 @@ function Journal:Starter(quest)
     return nil
 end
 
--- Points BazGPS's arrow at the quest giver, or sets the game's own map
+-- Points BazGPS's arrow at the selected location, or sets the game's own map
 -- pin when BazGPS isn't there. Returns the spot, or nil and why not.
-function Journal:Navigate(quest)
-    local spot = self:Starter(quest)
+function Journal:Navigate(quest, spot)
     if not (spot and spot.uiMap) then return nil, spot and spot.name end
     local title = ("%s (%s)"):format(spot.name or quest.name, quest.name)
     if BazGPS and BazGPS.AddWaypoint and BazGPS:AddWaypoint(spot.uiMap, spot.x, spot.y, title) then

@@ -61,10 +61,6 @@ T:RegisterTemplate("BazQuestContainerHeader", { type = "Frame", mixins = { T.Con
     self.Text:SetPoint("LEFT", 7, 0)
     self.MinimizeButton = Button(self, { 18, 19 }, "ui-questtrackerbutton-collapse-all", "ui-questtrackerbutton-collapse-all-pressed", "ui-questtrackerbutton-red-highlight")
     self.MinimizeButton:SetPoint("RIGHT", -1, 0)
-    self.FilterButton = Button(self, { 18, 19 }, "ui-questtrackerbutton-filter", "ui-questtrackerbutton-filter-pressed", "ui-questtrackerbutton-red-highlight")
-    self.FilterButton:SetPoint("RIGHT", self.MinimizeButton, "LEFT", -2, 0)
-    -- Tracker/HeaderMenu.lua shows it when it has something to offer.
-    self.FilterButton:Hide()
     self.MinimizeButton:SetScript("OnClick", function()
         T.PlaySound(T.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON"))
         self:GetParent():ToggleCollapsed()

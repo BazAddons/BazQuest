@@ -30,6 +30,7 @@ local Object = {}
 Object.__index = function(self, key)
     local method = rawget(Object, key)
     if method then return method end
+    if key == "Background" then return nil end -- Optional texture on journal rows.
     -- Any other widget method (CamelCase): accept and do nothing. Plain
     -- fields stay nil, as on a real frame.
     if type(key) == "string" and key:match("^%u") then return function() end end

@@ -353,7 +353,9 @@ function Quest:OnBlockHeaderClick(block, button)
         return
     end
     if button ~= "RightButton" then
-        if IsModifiedClick("QUESTWATCHTOGGLE") then
+        if button == "LeftButton" and IsShiftKeyDown() and host.Journal and host.Journal:Available() then
+            host.Journal:OpenQuest(questID)
+        elseif IsModifiedClick("QUESTWATCHTOGGLE") then
             if QuestUtil.CanRemoveQuestWatch() then C_QuestLog.RemoveQuestWatch(questID) end
         else
             local quest = QuestCache:Get(questID)

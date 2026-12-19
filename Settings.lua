@@ -30,7 +30,7 @@ Add("position", "followEditMode", "Follow Edit Mode", "toggle", true, {
     disabled = Off,
 })
 Add("position", "locked", "Lock position", "toggle", true, {
-    desc = "Untick to drag the tracker by its header; it stays where you leave it. Even while locked, Shift-drag the header to move it. Right-click the header to lock it again. Also /bq unlock and /bq lock.",
+    desc = "Untick to drag the tracker by its header; it stays where you leave it. Even while locked, Shift-drag the header to move it. Right-click the header and choose Lock position to lock it again. Also /bq unlock and /bq lock.",
     get = function() return host:Get("locked") or host:Get("followEditMode") end,
     set = function(_, value) host:SetTrackerLocked(value) end,
     disabled = Off,
@@ -198,7 +198,7 @@ if host.Journal then
         if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
         host.Journal:Toggle()
     end, {
-        desc = "Every quest in the game by zone, with what this character has done and what's left. Click a quest to set a waypoint to its quest giver. Also /bq journal, or middle-click the minimap button. Needs the QuestieDB addon.",
+        desc = "Every quest in the game by zone, with what this character has done and what's left. In Quest Details, click Start or Turn In to set a waypoint. Also /bq journal, or middle-click the minimap button. Needs the QuestieDB addon.",
     })
 end
 

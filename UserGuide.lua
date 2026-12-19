@@ -28,7 +28,7 @@ host:RegisterUserGuide(host.name, Clean({
                 { type = "table", columns = { "You do this", "It does this" }, rows = {
                     { "Click the title", "Opens the quest in your quest log on the map." },
                     { "Right-click the title", "A menu: focus the quest, view it in the quest log, show it on the map, stop tracking, share it with your group, or abandon it." },
-                    { "Shift-click the title", "Stops tracking the quest." },
+                    { "Shift-click the title", "With QuestieDB installed, opens that quest in the Quest Journal. To stop tracking it, right-click the title and choose Stop Tracking." },
                     { "Click the title while typing in chat", "Links the quest in your message." },
                     { "Hover the title", "Shows the quest's details. See **Quest details**." },
                     { "Click a quest item button", "Uses the item. Shift-click links it in chat." },
@@ -48,7 +48,7 @@ host:RegisterUserGuide(host.name, Clean({
                 { type = "list", items = {
                     "**Shift-drag** the tracker's top header to move it at any time.",
                     "Or untick {setting:locked} on the General page (or type **/bq unlock**). The header glows gold, and a plain drag moves it.",
-                    "Right-click the header, or type **/bq lock**, to lock it again.",
+                    "Right-click the title bar for quick settings. Choose **Lock position** to lock the tracker again, or type **/bq lock**.",
                     "{setting:resetPosition} (or **/bq reset**) puts it back where the game's tracker sits and follows Edit Mode again.",
                 } },
                 { type = "paragraph", text = "Moving the tracker by hand switches {setting:followEditMode} off, so it stays exactly where you dropped it." },
@@ -177,7 +177,7 @@ host:RegisterUserGuide(host.name, Clean({
             title = "Quest Journal",
             blocks = {
                 { type = "lead", text = "Every quest in the game, sorted by zone, with what this character has done and what's left." },
-                { type = "paragraph", text = "Open it from the tracker's menu button, next to the minimize button, with **/bq journal**, a middle-click on the BazQuest minimap button, or {setting:openJournal} on the Quests page. It needs the **QuestieDB** addon, which knows every quest; the game itself only knows which ones you've handed in." },
+                { type = "paragraph", text = "With **QuestieDB** installed, click the gold book beside the minimize button to open or close the Quest Journal. In **Map & Quest Log**, click **Quest Journal** below the quest list. You can also middle-click the BazQuest minimap button, choose {setting:openJournal} on the Quests page or type **/bq journal**." },
                 { type = "h3", text = "Reading it" },
                 { type = "list", items = {
                     "The bar at the top left counts every quest you can do. The bar at the top right counts the zone you've chosen.",
@@ -187,9 +187,11 @@ host:RegisterUserGuide(host.name, Clean({
                 } },
                 { type = "h3", text = "On a quest" },
                 { type = "table", columns = { "You do this", "It does this" }, rows = {
-                    { "Hover it", "Its level, who starts it, the quests that come before it and what it leads to." },
-                    { "Click a quest you haven't done", "Sets a waypoint to its quest giver: BazGPS's arrow if you have it, or the game's own map pin." },
-                    { "Click a quest in your log", "Opens it in your quest log." },
+                    { "Hover it", "Its level, status, prerequisites and follow-up." },
+                    { "Click a quest", "See its objectives, start and turn-in locations, and quest chain when known. Click a linked quest to see that step." },
+                    { "Back to list", "Return to your place in the original zone." },
+                    { "Click Start or Turn In", "Set the BazGPS arrow or the game's map pin to that location when coordinates are available, even for completed quests." },
+                    { "Open Quest Log", "Open an accepted quest in the game's quest log." },
                 } },
                 { type = "h3", text = "Filters" },
                 { type = "paragraph", text = "The search box finds zones and quests by name. The filter button chooses what shows: done quests, quests not done yet, quests you can't do, and repeatable quests. It can also hide zones you've finished." },

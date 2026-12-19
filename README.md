@@ -8,12 +8,12 @@ An objective tracker that looks like the game's own and does everything it does,
 - **Where you want it:** follows Edit Mode out of the box, or sits wherever you drop it. It can stay centered under the minimap.
 - **Your order:** sorts quests five ways, can show only the quests in your zone, and can group them under zone headings with your zone first.
 - **Quest details on hover:** the quest giver's name and, with QuestieDB installed, where a quest sits in its chain: "(2/5)" after the title, what comes next and who gives it.
-- **Quest Journal:** every quest in the game by zone, with what this character has done and what's left. Click a quest to set a waypoint to its quest giver. Needs QuestieDB; `/bq journal` opens it.
+- **Quest Journal:** every quest in the game by zone, with what this character has done and what's left. Click the tracker book to browse or Shift-click a tracked quest to see its chain. Click Start or Turn In to set a waypoint. Requires [QuestieDB](https://www.curseforge.com/wow/addons/questiedb).
 - **Less clicking:** marks the reward choices worth a look, and can accept and hand in quests for you.
 - **A tidier quest log**, settings for each section, and a User Manual in the settings window.
 
 `/bq` opens the settings.
 
-Shared code comes from [BazLib](https://github.com/BazAddons/BazLib), copied in. Nothing else to download.
+Shared code comes from [BazLib](https://github.com/BazAddons/BazLib), included with BazQuest.
 
 Licensed under the MIT License.

@@ -90,6 +90,14 @@ Check(TestShownComplete == 104 and #TestPopUps == 0, "pop-up click")
 boar = Block(quest, 101)
 boar.HeaderButton.scripts.OnClick(boar.HeaderButton, "LeftButton")
 Check(TestOpenedQuest == 101, "header click")
+do
+    local oldJournal, target = host.Journal
+    host.Journal = { Available = function() return true end, OpenQuest = function(_, id) target = id end }
+    TestOpenedQuest, TestShift = nil, true
+    boar.HeaderButton.scripts.OnClick(boar.HeaderButton, "LeftButton")
+    Check(target == 101 and not TestOpenedQuest, "shift click opens journal for tracked quest")
+    TestShift, host.Journal = nil, oldJournal
+end
 boar.HeaderButton.scripts.OnClick(boar.HeaderButton, "RightButton")
 Check(TestMenuGenerator, "no context menu")
 
@@ -158,8 +166,38 @@ TestAdvance(0.1)
 Check(T.Main.placement == "own" and not host:Get("followEditMode"), "unlock did not stop following Edit Mode")
 Check(BazQuestDB.position and BazQuestDB.position.y == 800, "unlock did not keep the position")
 Check(T.Frame.MoveOverlay:IsShown(), "drag outline not shown")
+TestMenuGenerator = nil
+T.Frame.Header.scripts.OnMouseUp(T.Frame.Header, "LeftButton")
+Check(not TestMenuGenerator, "left click opened settings")
 T.Frame.Header.scripts.OnMouseUp(T.Frame.Header, "RightButton")
-Check(host:Get("locked") and not T.Frame.MoveOverlay:IsShown(), "right-click did not lock")
+Check(TestMenuGenerator and not host:Get("locked") and T.Frame.MoveOverlay:IsShown(), "unlocked tracker menu")
+host:Command("lock")
+TestMenuGenerator = nil
+T.Frame.Header.scripts.OnMouseUp(T.Frame.Header, "RightButton")
+Check(TestMenuGenerator and host:Get("locked") and not T.Frame.MoveOverlay:IsShown(), "locked tracker menu")
+TestMenuGenerator = nil
+
+-- Exercise the native anchored menu path at all four screen corners.
+do
+    local savedMenu, variants, anchors, root = Menu, MenuVariants, AnchorUtil, MenuUtil.CreateRootMenuDescription
+    local position
+    MenuVariants = { GetDefaultContextMenuMixin = function() return {} end }
+    MenuUtil.CreateRootMenuDescription = function() return {} end
+    AnchorUtil = { CreateAnchor = function(...) return { ... } end }
+    Menu = { PopulateDescription = function() end, GetManager = function()
+        return { OpenMenu = function(_, _, _, anchor) position = anchor end }
+    end }
+    for _, corner in ipairs({"TOPRIGHT", "BOTTOMLEFT", "TOPLEFT", "BOTTOMRIGHT"}) do
+        local bar = CreateFrame("Frame")
+        local right, high = corner:find("RIGHT"), corner:find("TOP")
+        function bar:GetCenter() return right and 950 or 10, high and 530 or 10 end
+        function bar:GetEffectiveScale() return 2 end
+        T:OpenHeaderMenu(bar)
+        Check(position[1] == corner and position[2] == bar and position[3] ==
+            ((high and "BOTTOM" or "TOP") .. (right and "RIGHT" or "LEFT")), "menu placement " .. corner)
+    end
+    Menu, MenuVariants, AnchorUtil, MenuUtil.CreateRootMenuDescription = savedMenu, variants, anchors, root
+end
 
 -- Locked: a plain drag does nothing, a Shift-drag moves it.
 host:ResetSettings()
