@@ -1,6 +1,6 @@
 # BazQuest
 
-## Unreleased
+## 010
 
 - Use the shared BazLib window for the quest journal.
 
