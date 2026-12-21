@@ -1,5 +1,10 @@
 # BazQuest
 
+## 011
+
+- Click the Quest Journal to bring it in front of other windows.
+- Drag supported WoW windows by the title bar and click a window to bring it forward. BazLib also gives the Game Menu a matching title bar.
+
 ## 010
 
 - Use the shared BazLib window for the quest journal.

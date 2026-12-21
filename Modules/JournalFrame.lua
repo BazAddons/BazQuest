@@ -821,7 +821,7 @@ function UI:Create()
     local f
     f = host:CreateWindow({
         name = "BazQuestJournalFrame", title = "Quest Journal",
-        width = JOURNAL_WIDTH, height = 590, strata = "HIGH",
+        width = JOURNAL_WIDTH, height = 590,
         icon = "Interface\\Icons\\INV_Misc_Book_09",
         portraitActions = {
             drag = function() f:GetScript("OnDragStart")(f) end,
