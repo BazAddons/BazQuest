@@ -358,4 +358,8 @@ Check(spot and spot.name == "Marshal McBride" and spot.uiMap == 1429, "starter s
 Check(math.abs(spot.x - 0.482) < 1e-6 and math.abs(spot.y - 0.421) < 1e-6, "starter coordinates")
 
 Restore()
+function CreateScrollBoxListLinearView() return CreateFrame("Frame") end
+ScrollUtil = { InitScrollBoxListWithScrollBar = function() end }
+local journal = ui:Create()
+Check(journal.NineSlice.layoutName == "HeldBagLayout" and journal.bazIcon.portrait:GetWidth() == 36, "journal portrait")
 print("journal test passed")

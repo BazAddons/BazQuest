@@ -30,7 +30,7 @@ local Object = {}
 Object.__index = function(self, key)
     local method = rawget(Object, key)
     if method then return method end
-    if key == "Background" then return nil end -- Optional texture on journal rows.
+    if key == "Background" or key == "Instructions" then return nil end -- Optional texture on journal rows.
     -- Any other widget method (CamelCase): accept and do nothing. Plain
     -- fields stay nil, as on a real frame.
     if type(key) == "string" and key:match("^%u") then return function() end end
@@ -114,9 +114,11 @@ function Object:CreateAnimation(kind) local a = New(kind or "Animation", self); 
 function Object:GetRegions() end
 function Object:GetChildren() end
 
+function SquareButton_SetIcon(button, icon) button.icon:SetTexture(icon) end
 function CreateFrame(kind, name, parent, template)
     local frame = New(kind or "Frame", parent)
     frame.name = name
+    if template == "UIPanelSquareButton" then frame.icon = New("Texture", frame) end
     if template == "MinimalScrollBar" then
         frame.minThumbExtent = 23
         frame.Back, frame.Forward, frame.Track = New("Button", frame), New("Button", frame), New("Frame", frame)
@@ -279,7 +281,7 @@ C_QuestLog = {
     GetQuestObjectives = function(id) return TestQuests[id] end,
 }
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
-NineSliceUtil = { ApplyLayout = function(frame, layout) assert(layout.TopLeftCorner) end }
+NineSliceUtil = { ApplyLayoutByName = function(f, name) f.layoutName = name end, ApplyLayout = function(frame, layout) assert(layout.TopLeftCorner) end }
 
 -- Bags: bag -> slot -> info
 TestBags = { [0] = {}, [1] = {} }

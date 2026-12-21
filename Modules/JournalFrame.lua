@@ -818,22 +818,17 @@ end
 
 function UI:Create()
     if self.frame then return self.frame end
-    local f = CreateFrame("Frame", "BazQuestJournalFrame", UIParent, "PortraitFrameTemplate")
+    local f
+    f = host:CreateWindow({
+        name = "BazQuestJournalFrame", title = "Quest Journal",
+        width = JOURNAL_WIDTH, height = 590, strata = "HIGH",
+        icon = "Interface\\Icons\\INV_Misc_Book_09",
+        portraitActions = {
+            drag = function() f:GetScript("OnDragStart")(f) end,
+            stopDrag = function() f:GetScript("OnDragStop")(f) end,
+        },
+    })
     self.frame = f
-    f:SetSize(JOURNAL_WIDTH, 590)
-    f:SetPoint("CENTER")
-    f:SetToplevel(true)
-    f:SetFrameStrata("HIGH")
-    f:EnableMouse(true)
-    f:SetMovable(true)
-    f:SetClampedToScreen(true)
-    f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", f.StopMovingOrSizing)
-    tinsert(UISpecialFrames, f:GetName())
-    if f.SetTitle then f:SetTitle("Quest Journal")
-    elseif f.TitleContainer then f.TitleContainer.TitleText:SetText("Quest Journal") end
-    if f.SetPortraitToAsset then f:SetPortraitToAsset("Interface\\Icons\\INV_Misc_Book_09") end
 
     local page = CreateFrame("Frame", nil, f)
     page:SetPoint("TOPLEFT", 2, -21)
@@ -933,7 +928,7 @@ function UI:Create()
         PlaySound(SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_OPEN or 839)
         UI:Load()
     end)
-    f:SetScript("OnHide", function()
+    f:HookScript("OnHide", function()
         UI.pendingQuestID = nil
         PlaySound(SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_CLOSE or 840)
     end)

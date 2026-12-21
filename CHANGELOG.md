@@ -1,5 +1,9 @@
 # BazQuest
 
+## Unreleased
+
+- Use the shared BazLib window for the quest journal.
+
 ## 009
 
 - Long quest lists now scroll one quest at a time. Use the mouse wheel or drag the scrollbar. Hold Shift and scroll to jump to the top or bottom.
