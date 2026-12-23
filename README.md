@@ -13,6 +13,8 @@ An objective tracker that looks like the game's own and does everything it does,
 - **Less clicking:** marks the reward choices worth a look, and can accept and hand in quests for you.
 - **A tidier quest log**, settings for each section, and a User Manual in the settings window.
 
+When BazUI is enabled, the tracker book, Shift-click quest links and `/bq journal` open its Quests tab. Without BazUI, the same shortcuts open BazQuest’s standalone journal.
+
 `/bq` opens the settings.
 
 Shared code comes from [BazLib](https://github.com/BazAddons/BazLib), included with BazQuest.

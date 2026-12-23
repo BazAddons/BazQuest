@@ -1096,9 +1096,16 @@ function UI:Toggle()
     f:SetShown(not f:IsShown())
 end
 
-function Journal:Toggle() UI:Toggle() end
+local function OpenInBazUI(questID, toggle)
+    return BazUI and BazUI.OpenQuestJournal and BazUI:OpenQuestJournal(questID, toggle)
+end
+
+function Journal:Toggle()
+    if not OpenInBazUI(nil, true) then UI:Toggle() end
+end
 
 function Journal:OpenQuest(questID)
+    if OpenInBazUI(questID) then return end
     local frame = UI:Create()
     UI.pendingQuestID = questID
     if frame:IsShown() then
@@ -1127,6 +1134,7 @@ function UI:AttachJournalButton(list)
             button:SetPoint("TOP", list, "BOTTOM", 0, -border - gap)
             button:SetText("Quest Journal")
             button:SetScript("OnClick", function()
+                if OpenInBazUI() then return end
                 local frame = UI:Create()
                 frame:Show()
                 frame:Raise()
@@ -1171,4 +1179,4 @@ host:OnInitialize(function()
     end
 end)
 
-host:AddCommand("journal", "open the Quest Journal: every quest, done or not", function() UI:Toggle() end)
+host:AddCommand("journal", "open the Quest Journal: every quest, done or not", function() Journal:Toggle() end)

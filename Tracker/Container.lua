@@ -26,14 +26,7 @@ local Container = T.ContainerMixin
 -- Use the journal's native art and button states, without the steppers
 -- or the empty space the template reserves for them.
 local function CreateScrollBar(owner)
-    local bar = CreateFrame("EventFrame", nil, owner, "MinimalScrollBar")
-    bar:Hide()
-    bar:GetBackStepper():Hide()
-    bar:GetForwardStepper():Hide()
-    local track = bar:GetTrack()
-    track:ClearAllPoints()
-    track:SetAllPoints(bar)
-    bar:EnableMouseWheel(true)
+    local bar = host:CreateScrollBar(owner)
     bar:SetScript("OnMouseWheel", function(_, delta) owner:ScrollByWheel(delta) end)
     bar:RegisterCallback("OnScroll", function(self, fraction)
         if bar.syncing then return end

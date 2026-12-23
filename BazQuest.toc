@@ -2,7 +2,7 @@
 ## Title: BazQuest
 ## Notes: An objective tracker of our own: the game's look and features, ready to grow.
 ## Author: Baz4k
-## Version: 011
+## Version: 012
 ## X-License: MIT
 ## X-Copyright: Copyright (C) 2026 Baz Studios LLC
 ## X-Website: https://github.com/BazAddons/BazQuest
@@ -19,6 +19,7 @@ Libs/BazLauncher.lua
 Libs/BazShared.lua
 Libs/BazSkin.lua
 Libs/BazHost.lua
+Libs/BazJournal.lua
 Core.lua
 Tracker/Shared.lua
 Tracker/Block.lua
