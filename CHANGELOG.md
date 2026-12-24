@@ -1,3 +1,8 @@
+# BazQuest v013
+
+- Hold Shift to reposition the locked quest tracker.
+- Includes updated BazLib bar textures.
+
 # BazQuest v012
 
 - With BazUI enabled, click the tracker’s book, Shift-click a quest, or type `/bq journal` to open the Quests tab. Without BazUI, you can still use the standalone journal.
