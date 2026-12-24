@@ -468,7 +468,7 @@ header:SetMovable(true)
 -- The tracker reaches down to the screen's bottom, so keeping all of it on
 -- screen would stop it moving up or down. Only the header must stay on.
 header:SetScript("OnDragStart", function()
-    if frame.locked and not IsShiftKeyDown() then return end
+    if not host.CanMoveWindow(frame.locked) then return end
     -- Moving it by hand means it stops following Edit Mode, from right here.
     if host:Get("followEditMode") then
         frame:SavePosition()
