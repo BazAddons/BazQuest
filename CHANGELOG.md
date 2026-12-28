@@ -1,3 +1,8 @@
+# BazQuest v014
+
+- The Quests heading now shows how many of your 40 quest log slots are in use, including untracked and filtered quests.
+- To hide the count, turn off **Show quest log count** under **BazQuest > Quests > Details**.
+
 # BazQuest v013
 
 - Hold Shift to reposition the locked quest tracker.

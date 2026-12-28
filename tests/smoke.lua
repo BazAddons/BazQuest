@@ -23,7 +23,17 @@ Check(T.Frame:GetHeight() == 800 - 100, "height " .. tostring(T.Frame:GetHeight(
 
 local quest, campaign = T.modules.quest, T.modules.campaign
 Check(quest:IsShown() and campaign:IsShown(), "modules not shown")
-Check(quest.Header.Text:GetText() == "Quests", "quest header text")
+local function CheckCount(n)
+    Check(quest.Header.Text:GetText() == "Quests   |cffa0a0a0" .. n .. "/40|r", "quest log count")
+    Check(campaign.Header.Text:GetText() == TRACKER_HEADER_CAMPAIGN_QUESTS, "campaign header changed")
+end
+CheckCount(5) -- Four watches, one untracked quest and three zone headers.
+host:Set("showQuestLogCount", false)
+TestAdvance(0.1)
+Check(quest.Header.Text:GetText() == "Quests", "quest count toggle")
+host:Set("showQuestLogCount", true)
+TestAdvance(0.1)
+CheckCount(5)
 
 local function Block(module, id) return module:GetExistingBlock(id) end
 Check(Block(quest, 101) and Block(quest, 103) and Block(quest, 104), "quest blocks missing")
@@ -64,6 +74,15 @@ quest.Header.MinimizeButton.scripts.OnClick(quest.Header.MinimizeButton)
 TestAdvance(0.1)
 Check(quest:IsCollapsed() and not quest.ContentsFrame:IsShown(), "section did not collapse")
 Check(BazQuestDB.moduleCollapsed.quest == true, "collapse not saved")
+local getEntries = C_QuestLog.GetNumQuestLogEntries
+C_QuestLog.GetNumQuestLogEntries = function() return #TestLog, 40 end
+TestFire("QUEST_LOG_UPDATE")
+TestAdvance(0.1)
+CheckCount(40)
+C_QuestLog.GetNumQuestLogEntries = getEntries
+TestFire("QUEST_LOG_UPDATE")
+TestAdvance(0.1)
+CheckCount(5)
 quest.Header.MinimizeButton.scripts.OnClick(quest.Header.MinimizeButton)
 TestAdvance(0.1)
 Check(not quest:IsCollapsed(), "section did not expand")

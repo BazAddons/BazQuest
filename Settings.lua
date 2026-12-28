@@ -145,6 +145,10 @@ Add("questZones", "untrackOnLeave", "Untrack them when you leave", "toggle", tru
 host.defaults.zoneCollapsed = {}
 
 Section("questDetails", "Details", 7)
+Add("questDetails", "showQuestLogCount", "Show quest log count", "toggle", true, {
+    desc = "Shows how many of your 40 quest log slots are used beside the Quests heading, including untracked quests.",
+    disabled = Off,
+})
 Add("questDetails", "questTooltip", "Quest details on hover", "toggle", true, {
     desc = "Hovering a quest's title shows its description, rewards, experience and group size. With QuestieDB installed it also shows where the quest is handed in and what comes next in its chain.",
     disabled = Off,

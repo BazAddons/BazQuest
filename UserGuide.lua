@@ -129,6 +129,7 @@ host:RegisterUserGuide(host.name, Clean({
             blocks = {
                 { type = "paragraph", text = "Three settings on the Quests page add more about each quest. All three start on." },
                 { type = "table", columns = { "Setting", "What it does" }, rows = {
+                    { "{setting:showQuestLogCount}", "Shows the full quest log count beside Quests, including quests hidden by tracker filters." },
                     { "{setting:questTooltip}", "Hover a quest's title for its level, description, suggested group size, experience, money and item rewards." },
                     { "{setting:questDistance}", "How far away each quest is, with an arrow pointing the way when it is on your current map. It updates as you move." },
                     { "{setting:chainInTitle}", "Adds a tag such as (2/5) after a quest that is part of a chain." },

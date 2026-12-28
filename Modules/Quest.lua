@@ -596,7 +596,33 @@ function Quest:WatchMoney(watch)
     end
 end
 
+local function QuestLogCount()
+    local entries, count = C_QuestLog.GetNumQuestLogEntries()
+    if count then return count end
+    -- Some clients only return the row count, which includes zone headers.
+    count = 0
+    for index = 1, entries do
+        local info = C_QuestLog.GetInfo(index)
+        if info and not info.isHeader and not info.isHidden then count = count + 1 end
+    end
+    return count
+end
+
+host:OnSettingChanged(function(key)
+    if key == "showQuestLogCount" or key == "*" then
+        local module = T.modules and T.modules.quest
+        if module then module:MarkDirty() end
+    end
+end)
+
 function Quest:LayoutContents()
+    if self.key == "quest" then
+        local title = self.headerText
+        if host:Get("showQuestLogCount") then
+            title = title .. "   |cffa0a0a0" .. QuestLogCount() .. "/40|r"
+        end
+        self:SetHeader(title)
+    end
     local _, instanceType = IsInInstance()
     if instanceType == "arena" then return end -- no quests in arenas
     self:AddAutoQuestObjectives()
