@@ -363,6 +363,10 @@ function Quest:OnBlockHeaderClick(block, button)
                 self:RemoveAutoQuestPopUp(questID)
                 ShowQuestComplete(questID)
             else
+                if button == "LeftButton" and host:Get("useBazUIQuestLog")
+                    and BazUI and BazUI.OpenQuestJournal and BazUI:OpenQuestJournal(questID) then
+                    return
+                end
                 QuestMapFrame_OpenToQuestDetails(questID)
             end
         end

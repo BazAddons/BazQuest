@@ -26,7 +26,7 @@ host:RegisterUserGuide(host.name, Clean({
                 { type = "paragraph", text = "Everything you already know still works. Your tracked quests show with their objectives, quest items and the quest number button, just like before." },
                 { type = "h3", text = "On a quest" },
                 { type = "table", columns = { "You do this", "It does this" }, rows = {
-                    { "Click the title", "Opens the quest in your quest log on the map." },
+                    { "Click the title", "Opens the quest in BazUI when available. Turn off {setting:useBazUIQuestLog} to use the game's quest log." },
                     { "Right-click the title", "A menu: focus the quest, view it in the quest log, show it on the map, stop tracking, share it with your group, or abandon it." },
                     { "Shift-click the title", "With QuestieDB installed, opens that quest in the Quest Journal. To stop tracking it, right-click the title and choose Stop Tracking." },
                     { "Click the title while typing in chat", "Links the quest in your message." },

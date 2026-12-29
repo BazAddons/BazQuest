@@ -1,3 +1,4 @@
-# BazQuest v015
+# BazQuest v016
 
-- Fixed the enchanting item picker appearing behind the Professions window in the default UI and with Naowh Forever.
+- Click a tracked quest title to open that quest in BazUI. If BazUI is unavailable or cannot open the quest, the game opens its own quest log.
+- Added the "Open tracked quests in BazUI" setting. It is enabled by default. Turn it off to keep using the game's quest log.

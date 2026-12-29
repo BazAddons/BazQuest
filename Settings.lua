@@ -186,6 +186,10 @@ Add("questGiver", "autoTurnIn", "Hand in quests", "toggle", false, {
 })
 
 Section("questLog", "Quest log", 9)
+Add("questLog", "useBazUIQuestLog", "Open tracked quests in BazUI", "toggle", true, {
+    desc = "Click a quest title in the tracker to open it in BazUI. If BazUI is unavailable or this is off, the game's quest log opens instead.",
+    disabled = Off,
+})
 Add("questLog", "logHideGray", "Hide gray quests", "toggle", false, {
     desc = "Leaves quests that are too low to be worth the time out of the quest log on the map. Nothing is abandoned: turn this off and they are back.",
     disabled = Off,

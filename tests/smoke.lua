@@ -109,7 +109,25 @@ Check(TestShownComplete == 104 and #TestPopUps == 0, "pop-up click")
 -- Header clicks open the quest; right-click builds the menu.
 boar = Block(quest, 101)
 boar.HeaderButton.scripts.OnClick(boar.HeaderButton, "LeftButton")
-Check(TestOpenedQuest == 101, "header click")
+Check(TestOpenedQuest == 101, "header click without BazUI")
+do
+    local previous, target = BazUI
+    local function clickTitle()
+        TestOpenedQuest, target = nil, nil
+        boar.HeaderButton.scripts.OnClick(boar.HeaderButton, "LeftButton")
+    end
+    BazUI = { OpenQuestJournal = function(_, id) target = id return true end }
+    clickTitle()
+    Check(target == 101 and not TestOpenedQuest, "BazUI opens the clicked quest by default")
+    host:Set("useBazUIQuestLog", false)
+    clickTitle()
+    Check(not target and TestOpenedQuest == 101, "disabled BazUI routing")
+    host:Set("useBazUIQuestLog", true)
+    BazUI.OpenQuestJournal = function() return false end
+    clickTitle()
+    Check(TestOpenedQuest == 101, "BazUI declined the request")
+    BazUI = previous
+end
 do
     local oldJournal, target = host.Journal
     host.Journal = { Available = function() return true end, OpenQuest = function(_, id) target = id end }
